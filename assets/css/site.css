@@ -1,0 +1,68 @@
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 2000;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  color: #000;
+  border: 2px solid #000;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.navbar-toggler:focus-visible,
+.navbar .nav-link:focus-visible,
+.navbar-brand:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #000;
+}
+
+main:focus {
+  outline: none;
+}
+
+footer a {
+  color: #0a58ca;
+  display: inline-block;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 0.25rem 0;
+}
+
+.hero {
+  background: linear-gradient(135deg, #f1f3ff 0%, #fff 100%);
+}
+.hero-kicker {
+  color: #3d3d9e;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hero .btn {
+  transition: transform 0.15s ease-in-out;
+}
+.hero .btn:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Bootstrap's hamburger is a data: URI, which the self-only CSP blocks; use a same-origin file instead. */
+/* Set background-image directly: a url() inside a custom property resolves against the stylesheet that uses it (Bootstrap's), not this one. */
+.navbar-toggler-icon {
+  background-image: url("../img/navbar-toggler.svg");
+}
