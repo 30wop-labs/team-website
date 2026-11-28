@@ -28,6 +28,7 @@ main:focus {
 }
 
 footer a {
+  color: #0a58ca;
   display: inline-block;
   min-height: 24px;
   min-width: 24px;
