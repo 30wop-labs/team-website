@@ -15,7 +15,9 @@
 a:focus-visible,
 button:focus-visible,
 .btn:focus-visible,
-.navbar-toggler:focus-visible {
+.navbar-toggler:focus-visible,
+.navbar .nav-link:focus-visible,
+.navbar-brand:focus-visible {
   outline: 3px solid #ffbf47;
   outline-offset: 2px;
   box-shadow: 0 0 0 5px #000;
@@ -56,4 +58,10 @@ footer a {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Bootstrap's hamburger is a data: URI, which the self-only CSP blocks; use a same-origin file instead. */
+.navbar-dark .navbar-toggler,
+.navbar-toggler {
+  --bs-navbar-toggler-icon-bg: url("../img/navbar-toggler.svg");
 }

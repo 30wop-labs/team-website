@@ -84,6 +84,15 @@ class PageTests(unittest.TestCase):
                     "assets/vendor/bootstrap/js/bootstrap.bundle.min.js", ".nojekyll", "README.md"):
             self.assertTrue(os.path.exists(os.path.join(ROOT, rel)), rel)
 
+    def test_nav_link_focus_ring_overrides_bootstrap(self):
+        css = open(os.path.join(ROOT, "assets/css/site.css")).read()
+        self.assertIn(".navbar .nav-link:focus-visible", css)
+
+    def test_toggler_icon_is_same_origin(self):
+        css = open(os.path.join(ROOT, "assets/css/site.css")).read()
+        self.assertIn('--bs-navbar-toggler-icon-bg: url("../img/navbar-toggler.svg")', css)
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "assets/img/navbar-toggler.svg")))
+
 
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0], "-v"])
