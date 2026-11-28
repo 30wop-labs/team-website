@@ -89,6 +89,11 @@ class PageTests(unittest.TestCase):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()
         self.assertIn(".navbar .nav-link:focus-visible", css)
 
+    def test_favicon_is_same_origin_relative(self):
+        html = open(os.path.join(ROOT, 'index.html')).read()
+        self.assertIn('<link rel="icon" href="assets/img/favicon.svg"', html)
+        self.assertTrue(os.path.exists(os.path.join(ROOT, 'assets/img/favicon.svg')))
+
     def test_toggler_icon_is_same_origin(self):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()
         self.assertIn('background-image: url("../img/navbar-toggler.svg")', css)
