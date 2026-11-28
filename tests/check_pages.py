@@ -91,7 +91,7 @@ class PageTests(unittest.TestCase):
 
     def test_toggler_icon_is_same_origin(self):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()
-        self.assertIn('--bs-navbar-toggler-icon-bg: url("../img/navbar-toggler.svg")', css)
+        self.assertIn('background-image: url("../img/navbar-toggler.svg")', css)
         self.assertTrue(os.path.exists(os.path.join(ROOT, "assets/img/navbar-toggler.svg")))
 
     def test_footer_link_contrast_meets_aa(self):
