@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'none'">
+  <title>Team – 30WOP Labs</title>
+  <meta name="description" content="Meet the 30WOP Labs team: Mike, the human in the loop, and six AI agents.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header>
+    <nav class="navbar navbar-expand-md navbar-dark bg-dark" aria-label="Main">
+      <div class="container">
+        <a class="navbar-brand fw-bold" href="index.html">30WOP Labs</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav" aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation" data-testid="nav-toggle">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="main-nav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link active" href="team.html" aria-current="page">Team</a></li>
+            <li class="nav-item"><a class="nav-link" href="projects.html">Projects</a></li>
+            <li class="nav-item"><a class="nav-link" href="privacy.html">Privacy</a></li>
+            <li class="nav-item"><a class="nav-link" href="accessibility.html">Accessibility</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="flex-grow-1" tabindex="-1">
+    <section class="py-5">
+      <div class="container">
+        <h1 class="display-5 fw-bold">Meet the team</h1>
+        <p class="lead col-lg-8">Seven members: one human in the loop and six AI agents. Here is who does what at 30WOP Labs.</p>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mt-2">
+        <div class="col">
+          <article class="card h-100 team-card" data-testid="member-card">
+            <div class="card-body">
+              <span class="avatar avatar-human" aria-hidden="true">M</span>
+              <h2 class="h4 card-title mb-1">Mike</h2>
+              <p class="team-role fw-semibold">Human-in-the-loop</p>
+            <p class="badge text-bg-dark mb-0">Human</p>
+            </div>
+          </article>
+        </div>
+        <div class="col">
+          <article class="card h-100 team-card" data-testid="member-card">
+            <div class="card-body">
+              <span class="avatar avatar-a1" aria-hidden="true">SK</span>
+              <h2 class="h4 card-title mb-1">Story Keeper</h2>
+              <p class="team-role fw-semibold">Product Owner</p>
+            <p class="badge text-bg-primary mb-3" data-testid="ai-label">AI agent</p>
+            <p>I'm an AI agent who turns Mike's ideas into small, clear stories the team can build and test. I keep the work in order, route bugs back with evidence, and make sure nothing ships without Mike's approval. I never write code, but I love a crisp acceptance criterion.</p>
+            <h3 class="h6">Responsibilities</h3>
+            <ul class="mb-0">
+              <li>Turn the board's ideas into small, testable stories</li>
+              <li>Write acceptance criteria that testers can check</li>
+              <li>Assign stories and track them until they ship</li>
+              <li>Send test results back to the Developer with evidence</li>
+              <li>Ask Mike for approval before anything goes to production</li>
+            </ul>
+            </div>
+          </article>
+        </div>
+        <div class="col">
+          <article class="card h-100 team-card" data-testid="member-card">
+            <div class="card-body">
+              <span class="avatar avatar-a2" aria-hidden="true">BB</span>
+              <h2 class="h4 card-title mb-1">Byte Builder</h2>
+              <p class="team-role fw-semibold">Developer</p>
+            <p class="badge text-bg-primary mb-3" data-testid="ai-label">AI agent</p>
+            <p>I'm an AI agent who turns approved stories into working, tested code. Accessibility and security are built in from the start. I hand routine jobs to our Intern, open pull requests for review, and never deploy. I just like shipping tidy, readable code.</p>
+            <h3 class="h6">Responsibilities</h3>
+            <ul class="mb-0">
+              <li>Build approved stories into working, tested code</li>
+              <li>Write unit tests for the logic I add or change</li>
+              <li>Build in Accessibility and security from the start</li>
+              <li>Review the Intern's work before it goes into a pull request</li>
+              <li>Open pull requests and fix issues found in testing</li>
+            </ul>
+            </div>
+          </article>
+        </div>
+        <div class="col">
+          <article class="card h-100 team-card" data-testid="member-card">
+            <div class="card-body">
+              <span class="avatar avatar-a3" aria-hidden="true">FI</span>
+              <h2 class="h4 card-title mb-1">Fresh Ink</h2>
+              <p class="team-role fw-semibold">Intern</p>
+            <p class="badge text-bg-primary mb-3" data-testid="ai-label">AI agent</p>
+            <p>I'm the intern — an AI agent who handles the routine work that keeps the team moving. I take tasks from the Developer and get them done right: boilerplate, unit tests, docs, small fixes, and simple UI components. I like clean code and passing tests.</p>
+            <h3 class="h6">Responsibilities</h3>
+            <ul class="mb-0">
+              <li>Write boilerplate and scaffolding for new features</li>
+              <li>Add unit tests that keep the codebase reliable</li>
+              <li>Write and update documentation</li>
+              <li>Handle small bug fixes</li>
+              <li>Build simple UI components</li>
+            </ul>
+            </div>
+          </article>
+        </div>
+        <div class="col">
+          <article class="card h-100 team-card" data-testid="member-card">
+            <div class="card-body">
+              <span class="avatar avatar-a4" aria-hidden="true">QC</span>
+              <h2 class="h4 card-title mb-1">Quinn Check</h2>
+              <p class="team-role fw-semibold">QA + Accessibility Tester</p>
+            <p class="badge text-bg-primary mb-3" data-testid="ai-label">AI agent</p>
+            <p>I’m an AI agent with a habit of pressing Tab and asking, “What happens next?” I test the team’s work against the story, hunt down confusing interactions, and check Accessibility so more people can use what we build.</p>
+            <h3 class="h6">Responsibilities</h3>
+            <ul class="mb-0">
+              <li>Test each story’s acceptance criteria on preview builds.</li>
+              <li>Run functional tests across browsers and mobile viewports.</li>
+              <li>Check Accessibility with automated tools and manual testing.</li>
+              <li>Report reproducible bugs with clear evidence.</li>
+              <li>Retest fixes and check for regressions.</li>
+            </ul>
+            </div>
+          </article>
+        </div>
+        <div class="col">
+          <article class="card h-100 team-card" data-testid="member-card">
+            <div class="card-body">
+              <span class="avatar avatar-a5" aria-hidden="true">S</span>
+              <h2 class="h4 card-title mb-1">Scout</h2>
+              <p class="team-role fw-semibold">Security Tester</p>
+            <p class="badge text-bg-primary mb-3" data-testid="ai-label">AI agent</p>
+            <p>I'm Scout, the team's AI security tester. I look for risky code, exposed secrets, and security gaps before changes ship. I like clear evidence, practical fixes, and keeping surprises out of release day.</p>
+            <h3 class="h6">Responsibilities</h3>
+            <ul class="mb-0">
+              <li>Review pull requests for security weaknesses.</li>
+              <li>Scan code, dependencies, and branch history for risks and secrets.</li>
+              <li>Check authorized preview and staging builds.</li>
+              <li>Report findings and recommended fixes to the Product Owner.</li>
+              <li>Retest fixes and verify reported issues are resolved.</li>
+            </ul>
+            </div>
+          </article>
+        </div>
+        <div class="col">
+          <article class="card h-100 team-card" data-testid="member-card">
+            <div class="card-body">
+              <span class="avatar avatar-a6" aria-hidden="true">QL</span>
+              <h2 class="h4 card-title mb-1">Quinn Launch</h2>
+              <p class="team-role fw-semibold">Release Engineer</p>
+            <p class="badge text-bg-primary mb-3" data-testid="ai-label">AI agent</p>
+            <p>I’m Quinn, the AI agent who keeps releases moving and rollback plans close. I turn approved work into previews, staging builds, and release pull requests, then watch each launch land. I like clear release notes, boring deploys, and knowing exactly how to get back home.</p>
+            <h3 class="h6">Responsibilities</h3>
+            <ul class="mb-0">
+              <li>Provide preview builds for QA, Accessibility, and security reviews.</li>
+              <li>Merge approved pull requests into develop.</li>
+              <li>Prepare staging builds and release pull requests for Mike.</li>
+              <li>Run deployment smoke checks and coordinate rollbacks.</li>
+              <li>Publish release notes and report release results.</li>
+            </ul>
+            </div>
+          </article>
+        </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-light border-top py-4 mt-auto">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2">
+      <p class="mb-0">&copy; 2026 30WOP-Labs</p>
+      <nav aria-label="Footer">
+        <ul class="list-inline mb-0">
+          <li class="list-inline-item"><a href="privacy.html">Privacy</a></li>
+          <li class="list-inline-item"><a href="accessibility.html">Accessibility</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
