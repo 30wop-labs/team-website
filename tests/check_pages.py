@@ -132,7 +132,8 @@ class PageTests(unittest.TestCase):
 
     def test_forced_colors_toggler_and_target_size(self):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()
-        self.assertRegex(css, r"@media \(forced-colors: active\)\s*\{\s*\.navbar\s*\{[^}]*Canvas[^}]*\}\s*\.navbar-toggler-icon[^}]*CanvasText")
+        self.assertRegex(css, r"@media \(forced-colors: active\)\s*\{\s*\.navbar\s*\{[^}]*Canvas[^}]*\}[^@]*\.navbar-toggler-icon[^}]*CanvasText")
+        self.assertRegex(css, r"@media \(forced-colors: active\)[^@]*\.navbar \.navbar-brand,\s*\.navbar \.nav-link,[^}]*\{[^}]*color:\s*CanvasText")
         self.assertRegex(css, r"\.card-text a\s*\{[^}]*min-height: 24px")
 
     def test_favicon_is_same_origin_relative(self):
