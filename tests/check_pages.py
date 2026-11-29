@@ -93,6 +93,29 @@ class PageTests(unittest.TestCase):
         self.assertEqual(toggle["aria-controls"], "main-nav")
         self.assertEqual(p.src.count('aria-current="page"'), 1)
 
+    def test_team(self):
+        p = load(os.path.join(ROOT, "team.html"))
+        cards = re.findall(r'<article[^>]*data-testid="member-card".*?</article>', p.src, re.S)
+        self.assertEqual(len(cards), 7)
+        titles = [re.search(r'class="team-role[^>]*>(.*?)</p>', c).group(1) for c in cards]
+        self.assertEqual(titles, ["Human-in-the-loop", "Product Owner", "Developer", "Intern",
+                                  "QA + Accessibility Tester", "Security Tester", "Release Engineer"])
+        self.assertIn("<h2", cards[0])
+        self.assertIn(">Mike</h2>", cards[0])
+        self.assertNotIn("AI agent", cards[0])
+        for c in cards[1:]:
+            self.assertIn("AI agent", c)
+            self.assertIn("<h2", c)
+            bio = re.search(r"<p>(.*?)</p>", c, re.S).group(1)
+            self.assertLessEqual(len(bio.split()), 50)
+            self.assertIn(len(re.findall(r"<li>", c)), (3, 4, 5))
+        for bad in ("mailto:", "tel:", "<form", "@", "gravatar"):
+            self.assertNotIn(bad, p.src)
+        self.assertEqual(p.src.count('aria-current="page"'), 1)
+        self.assertIn('href="team.html" aria-current="page"', p.src)
+        self.assertIn("Quinn Check", p.text)
+        self.assertIn("\u201cWhat happens next?\u201d", p.text)
+
     def test_vendor_and_flags(self):
         for rel in ("assets/vendor/bootstrap/LICENSE", "assets/vendor/bootstrap/css/bootstrap.min.css",
                     "assets/vendor/bootstrap/js/bootstrap.bundle.min.js", ".nojekyll", "README.md"):
