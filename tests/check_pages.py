@@ -130,6 +130,11 @@ class PageTests(unittest.TestCase):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()
         self.assertIn(".navbar .nav-link:focus-visible", css)
 
+    def test_forced_colors_toggler_and_target_size(self):
+        css = open(os.path.join(ROOT, "assets/css/site.css")).read()
+        self.assertRegex(css, r"@media \(forced-colors: active\)\s*\{\s*\.navbar-toggler-icon[^}]*ButtonText")
+        self.assertRegex(css, r"\.card-text a\s*\{[^}]*min-height: 24px")
+
     def test_favicon_is_same_origin_relative(self):
         html = open(os.path.join(ROOT, 'index.html')).read()
         self.assertIn('<link rel="icon" href="assets/img/favicon.svg"', html)
