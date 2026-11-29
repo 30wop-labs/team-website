@@ -7,7 +7,8 @@ A simple static HTML marketing site introducing the 30WOP Labs team, their roles
 
 Plain static HTML, CSS and JS. No build step, no backend. Bootstrap **5.3.9** (unmodified official release,
 MIT licensed) is vendored under `assets/vendor/bootstrap/` together with its `LICENSE`. The site makes no
-requests to other domains, and every page carries a Content-Security-Policy meta tag allowing only `'self'`.
+requests to other domains, and every page carries a Content-Security-Policy meta tag allowing only `'self'`
+and blocking injected base URLs and form submissions (`default-src 'self'; base-uri 'self'; form-action 'none'`).
 All paths are relative so the site works under a subpath such as `/team-website/` on GitHub Pages.
 `.nojekyll` tells GitHub Pages to serve the files as they are.
 
@@ -29,3 +30,8 @@ python3 tests/check_pages.py
 
 Checks every top-level page for the shared layout, landmarks, skip link, CSP, relative paths and
 same-origin assets (standard library only).
+
+## Security
+
+GitHub Pages can't send custom response headers, so the site's policy lives in a `<meta>` tag.
+`frame-ancestors` doesn't work in a meta tag, so the site has no anti-framing header.

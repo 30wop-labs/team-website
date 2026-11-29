@@ -55,7 +55,6 @@ class PageTests(unittest.TestCase):
                 for t in ("header", "nav", "main", "footer"):
                     self.assertIn(t, p.tags)
                 self.assertEqual(p.first_focusable.get("href"), "#main")
-                self.assertIn("default-src 'self'", p.src)
                 self.assertIn("© 2026 30WOP-Labs", p.text)
                 self.assertNotIn("a11y", p.text.lower())
                 self.assertNotIn("<script>", p.src)
@@ -66,6 +65,20 @@ class PageTests(unittest.TestCase):
                             self.assertFalse(v.startswith(("http", "//", "/")), v)
                             self.assertNotIn("mailto:", v)
                             self.assertNotIn("tel:", v)
+
+    def test_csp_meta_is_exact_and_first(self):
+        want = "default-src 'self'; base-uri 'self'; form-action 'none'"
+        for path in PAGES:
+            p = load(path)
+            with self.subTest(page=os.path.basename(path)):
+                csp = [a for t, a in p.attrs
+                       if t == "meta" and a.get("http-equiv", "").lower() == "content-security-policy"]
+                self.assertEqual(len(csp), 1)
+                self.assertEqual(csp[0]["content"], want)
+                for part in ("default-src 'self'", "base-uri 'self'", "form-action 'none'"):
+                    self.assertIn(part, csp[0]["content"])
+                first = min(i for i, (t, a) in enumerate(p.attrs) if t in ("link", "script"))
+                self.assertLess(p.attrs.index(("meta", csp[0])), first)
 
     def test_home(self):
         p = load(os.path.join(ROOT, "index.html"))
