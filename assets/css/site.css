@@ -67,11 +67,16 @@ footer a {
   background-image: url("../img/navbar-toggler.svg");
 }
 
-/* Forced colors drop the SVG's hard-coded white stroke onto a white navbar; draw the icon as a mask in the system text colour instead. */
+/* Forced colors: engines disagree on whether the dark navbar background is overridden (Chromium turns it white, WebKit keeps #212529).
+   Set both sides explicitly from system colours so the icon always contrasts with the navbar behind it. */
 @media (forced-colors: active) {
+  .navbar {
+    background-color: Canvas !important;
+  }
+
   .navbar-toggler-icon {
     background-image: none;
-    background-color: ButtonText;
+    background-color: CanvasText;
     -webkit-mask: url("../img/navbar-toggler.svg") center / 100% 100% no-repeat;
     mask: url("../img/navbar-toggler.svg") center / 100% 100% no-repeat;
   }
