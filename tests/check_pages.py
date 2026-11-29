@@ -9,6 +9,9 @@ from html.parser import HTMLParser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAV = ["index.html", "team.html", "projects.html", "privacy.html", "accessibility.html"]
 
+# Only outbound link on the site: the project link approved in the story.
+ALLOWED_EXTERNAL = "https://github.com/30wop-labs/team-website"
+
 
 class Page(HTMLParser):
     def __init__(self):
@@ -62,6 +65,8 @@ class PageTests(unittest.TestCase):
                     for key in ("href", "src"):
                         v = a.get(key)
                         if v and tag in ("a", "link", "script", "img"):
+                            if tag == "a" and v == ALLOWED_EXTERNAL:
+                                continue
                             self.assertFalse(v.startswith(("http", "//", "/")), v)
                             self.assertNotIn("mailto:", v)
                             self.assertNotIn("tel:", v)
