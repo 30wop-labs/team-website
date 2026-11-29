@@ -9,8 +9,11 @@ from html.parser import HTMLParser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAV = ["index.html", "team.html", "projects.html", "privacy.html", "accessibility.html"]
 
-# Only outbound link on the site: the project link approved in the story.
-ALLOWED_EXTERNAL = "https://github.com/30wop-labs/team-website"
+# Only outbound links on the site: the project link (Story 3) and GitHub's privacy statement (Story 4).
+ALLOWED_EXTERNAL = (
+    "https://github.com/30wop-labs/team-website",
+    "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+)
 
 
 class Page(HTMLParser):
@@ -65,7 +68,7 @@ class PageTests(unittest.TestCase):
                     for key in ("href", "src"):
                         v = a.get(key)
                         if v and tag in ("a", "link", "script", "img"):
-                            if tag == "a" and v == ALLOWED_EXTERNAL:
+                            if tag == "a" and v in ALLOWED_EXTERNAL:
                                 continue
                             self.assertFalse(v.startswith(("http", "//", "/")), v)
                             self.assertNotIn("mailto:", v)
@@ -120,6 +123,25 @@ class PageTests(unittest.TestCase):
         self.assertIn('href="team.html" aria-current="page"', p.src)
         self.assertIn("Quinn Check", p.text)
         self.assertIn("\u201cWhat happens next?\u201d", p.text)
+
+    def test_privacy(self):
+        p = load(os.path.join(ROOT, "privacy.html"))
+        text = " ".join(p.text.split())
+        self.assertIn("collects no personal data", text)
+        for w in ("cookies", "analytics", "trackers", "forms", "third-party scripts"):
+            self.assertIn(w, text)
+        self.assertIn("GitHub Pages", text)
+        self.assertIn("IP address", text)
+        self.assertIn("laws of Iowa, United States", text)
+        self.assertRegex(text, r"Last updated: \d{1,2} \w+ \d{4}")
+        hrefs = [a.get("href") for t, a in p.attrs if t == "a"]
+        self.assertIn("https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement", hrefs)
+        self.assertEqual(p.tags.count("h1"), 1)
+        self.assertGreaterEqual(p.tags.count("h2"), 3)
+        for bad in ("mailto:", "tel:", "<form", "<script", "cookie banner", "localStorage", "sessionStorage"):
+            self.assertNotIn(bad, p.src.replace('<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>', ""))
+        self.assertEqual(p.src.count('aria-current="page"'), 1)
+        self.assertIn('href="privacy.html" aria-current="page"', p.src)
 
     def test_vendor_and_flags(self):
         for rel in ("assets/vendor/bootstrap/LICENSE", "assets/vendor/bootstrap/css/bootstrap.min.css",
