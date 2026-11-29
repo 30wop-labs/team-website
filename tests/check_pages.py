@@ -9,6 +9,9 @@ from html.parser import HTMLParser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAV = ["index.html", "team.html", "projects.html", "privacy.html", "accessibility.html"]
 
+# Only outbound link on the site: the project link approved in the story.
+ALLOWED_EXTERNAL = "https://github.com/30wop-labs/team-website"
+
 
 class Page(HTMLParser):
     def __init__(self):
@@ -62,6 +65,8 @@ class PageTests(unittest.TestCase):
                     for key in ("href", "src"):
                         v = a.get(key)
                         if v and tag in ("a", "link", "script", "img"):
+                            if tag == "a" and v == ALLOWED_EXTERNAL:
+                                continue
                             self.assertFalse(v.startswith(("http", "//", "/")), v)
                             self.assertNotIn("mailto:", v)
                             self.assertNotIn("tel:", v)
@@ -124,6 +129,12 @@ class PageTests(unittest.TestCase):
     def test_nav_link_focus_ring_overrides_bootstrap(self):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()
         self.assertIn(".navbar .nav-link:focus-visible", css)
+
+    def test_forced_colors_toggler_and_target_size(self):
+        css = open(os.path.join(ROOT, "assets/css/site.css")).read()
+        self.assertRegex(css, r"@media \(forced-colors: active\)\s*\{\s*\.navbar\s*\{[^}]*Canvas[^}]*\}[^@]*\.navbar-toggler-icon[^}]*CanvasText")
+        self.assertRegex(css, r"@media \(forced-colors: active\)[^@]*\.navbar \.navbar-brand,\s*\.navbar \.nav-link,[^}]*\{[^}]*color:\s*CanvasText")
+        self.assertRegex(css, r"\.card-text a\s*\{[^}]*min-height: 24px")
 
     def test_favicon_is_same_origin_relative(self):
         html = open(os.path.join(ROOT, 'index.html')).read()

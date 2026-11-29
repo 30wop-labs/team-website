@@ -67,6 +67,34 @@ footer a {
   background-image: url("../img/navbar-toggler.svg");
 }
 
+/* Forced colors: engines disagree on whether the dark navbar background is overridden (Chromium turns it white, WebKit keeps #212529).
+   Set both sides explicitly from system colours so the icon always contrasts with the navbar behind it. */
+@media (forced-colors: active) {
+  .navbar {
+    background-color: Canvas !important;
+  }
+
+  .navbar .navbar-brand,
+  .navbar .nav-link,
+  .navbar .nav-link.active {
+    color: CanvasText !important;
+  }
+
+  .navbar-toggler-icon {
+    background-image: none;
+    background-color: CanvasText;
+    -webkit-mask: url("../img/navbar-toggler.svg") center / 100% 100% no-repeat;
+    mask: url("../img/navbar-toggler.svg") center / 100% 100% no-repeat;
+  }
+}
+
+/* Keep inline links in cards at least 24x24 CSS px (WCAG 2.2 target size). */
+.card-text a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 0.25rem 0;
+}
+
 .team-card .team-role {
   color: #3d3d9e;
 }
