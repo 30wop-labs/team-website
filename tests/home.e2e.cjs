@@ -17,14 +17,18 @@ const axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
  await check('same-origin requests',async()=>assert.deepEqual(external,[]));
  await check('no console errors',async()=>assert.deepEqual(errors,[]));
  await check('reflow',async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))});
- // Late errors must be caught before axe-core runs: it injects a <style> that the CSP (correctly) blocks in WebKit.
+ // Every console error, page error or CSP violation fails the test, whenever it arrives before the context closes.
  await page.waitForTimeout(500);await check('no late console errors',async()=>assert.deepEqual(errors,[]));if(row.checks.some(c=>!c.pass)||errors.length||external.length)failed=true;
- const axeStart=errors.length;await page.evaluate(axe);const audit=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']}}));// Anything logged before axe ran fails; after axe only its own WebKit <style> CSP message is ignored.
- await check('no console errors through axe',async()=>assert.deepEqual(errors.filter((e,i)=>i<axeStart||!/style/i.test(e)),[]));if(row.checks.some(c=>!c.pass))failed=true;
+ await page.evaluate(axe);const audit=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']}}));
+ await check('no console errors through axe',async()=>assert.deepEqual(errors,[]));if(row.checks.some(c=>!c.pass))failed=true;
  row.axe=audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
  row.targets=await page.locator('a,button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>({text:e.textContent.trim()||e.getAttribute('aria-label'),width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height})));
  row.semantics=await page.locator('body').ariaSnapshot();
  await page.emulateMedia({reducedMotion:'reduce'});row.motion=await page.getByTestId('hero').getByRole('link').evaluate(e=>({transition:getComputedStyle(e).transitionDuration,transform:getComputedStyle(e).transform}));
- await page.screenshot({path:`/tmp/wop63-evidence/${engine}-${width}-${base.includes('8057')?'sub':'root'}.png`,fullPage:true});
+ await page.waitForTimeout(250);await check('no errors before screenshot',async()=>{assert.deepEqual(errors,[]);assert.deepEqual(external,[])});
+ // Playwright's WebKit screenshot injects a <style> that the CSP (correctly) blocks. Tolerate that one exact message, only in WebKit, only once, only while the screenshot is taken.
+ const SHOT_WEBKIT_CSP="Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither the style-src directive nor the default-src directive of the Content Security Policy.";
+ const shotStart=errors.length; await page.screenshot({path:`/tmp/wop63-evidence/${engine}-${width}-${base.includes('8057')?'sub':'root'}.png`,fullPage:true});;await page.waitForTimeout(250);
+ await check('no errors during screenshot',async()=>{let allowed=0;assert.deepEqual(errors.filter((e,i)=>{if(engine==='webkit'&&i>=shotStart&&e===SHOT_WEBKIT_CSP&&allowed<1){allowed++;return false}return true}),[])});if(row.checks.some(c=>!c.pass))failed=true;
  results.push(row);fs.writeFileSync('/tmp/wop63-evidence/results.json',JSON.stringify(results,null,2));await context.close();
  }await browser.close();}fs.writeFileSync('/tmp/wop63-evidence/results.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results.map(r=>({engine:r.engine,width:r.width,base:r.base,fail:r.checks.filter(c=>!c.pass),axe:r.axe,errors:r.errors,external:r.external})),null,2));if(failed){console.error('FAILED');process.exitCode=1}})();
