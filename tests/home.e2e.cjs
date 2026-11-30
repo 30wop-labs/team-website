@@ -19,7 +19,9 @@ const axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
  await check('reflow',async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))});
  // Late errors must be caught before axe-core runs: it injects a <style> that the CSP (correctly) blocks in WebKit.
  await page.waitForTimeout(500);await check('no late console errors',async()=>assert.deepEqual(errors,[]));if(row.checks.some(c=>!c.pass)||errors.length||external.length)failed=true;
- await page.evaluate(axe);const audit=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']}}));row.axe=audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
+ const axeStart=errors.length;await page.evaluate(axe);const audit=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']}}));// Anything logged before axe ran fails; after axe only its own WebKit <style> CSP message is ignored.
+ await check('no console errors through axe',async()=>assert.deepEqual(errors.filter((e,i)=>i<axeStart||!/style/i.test(e)),[]));if(row.checks.some(c=>!c.pass))failed=true;
+ row.axe=audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
  row.targets=await page.locator('a,button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>({text:e.textContent.trim()||e.getAttribute('aria-label'),width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height})));
  row.semantics=await page.locator('body').ariaSnapshot();
  await page.emulateMedia({reducedMotion:'reduce'});row.motion=await page.getByTestId('hero').getByRole('link').evaluate(e=>({transition:getComputedStyle(e).transitionDuration,transform:getComputedStyle(e).transform}));

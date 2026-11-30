@@ -95,6 +95,13 @@ footer a {
   padding: 0.25rem 0;
 }
 
+/* Inline text links on the Accessibility Statement also meet the 24x24 target size. */
+.target-24 {
+  display: inline-block;
+  min-height: 24px;
+  padding: 0.25rem 0;
+}
+
 .team-card .team-role {
   color: #3d3d9e;
 }
