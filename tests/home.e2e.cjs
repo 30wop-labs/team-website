@@ -1,8 +1,8 @@
 // Run: NODE_PATH=<QA tools>/node_modules node tests/home.e2e.cjs
 const {chromium,webkit}=require('playwright');
-const fs=require('fs'); const assert=require('node:assert/strict');
+const fs=require('fs'); const assert=require('node:assert/strict');fs.mkdirSync('/tmp/wop63-evidence',{recursive:true});
 const axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
-(async()=>{let results=[];for(const [engine,type] of Object.entries({chromium,webkit})){
+(async()=>{let results=[];let failed=false;for(const [engine,type] of Object.entries({chromium,webkit})){
  const browser=await type.launch(engine==='chromium'?{channel:'chrome'}:{});
  for(const base of ['http://127.0.0.1:8058/','http://127.0.0.1:8057/team-website/'])for(const width of [1280,360,320]){
  const context=await browser.newContext({viewport:{width,height:900},hasTouch:true}); const page=await context.newPage(); page.setDefaultTimeout(3000); let errors=[],external=[];
@@ -17,10 +17,12 @@ const axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
  await check('same-origin requests',async()=>assert.deepEqual(external,[]));
  await check('no console errors',async()=>assert.deepEqual(errors,[]));
  await check('reflow',async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))});
- await page.evaluate(axe);const audit=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']}}));row.axe=audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
+ // Late errors must be caught before axe-core runs: it injects a <style> that the CSP (correctly) blocks in WebKit.
+ await page.waitForTimeout(500);await check('no late console errors',async()=>assert.deepEqual(errors,[]));if(row.checks.some(c=>!c.pass)||errors.length||external.length)failed=true;
+ const lateErrors=errors.length;await page.evaluate(axe);const audit=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']}}));row.axe=audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
  row.targets=await page.locator('a,button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>({text:e.textContent.trim()||e.getAttribute('aria-label'),width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height})));
  row.semantics=await page.locator('body').ariaSnapshot();
  await page.emulateMedia({reducedMotion:'reduce'});row.motion=await page.getByTestId('hero').getByRole('link').evaluate(e=>({transition:getComputedStyle(e).transitionDuration,transform:getComputedStyle(e).transform}));
  await page.screenshot({path:`/tmp/wop63-evidence/${engine}-${width}-${base.includes('8057')?'sub':'root'}.png`,fullPage:true});
  results.push(row);fs.writeFileSync('/tmp/wop63-evidence/results.json',JSON.stringify(results,null,2));await context.close();
- }await browser.close();}fs.writeFileSync('/tmp/wop63-evidence/results.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results.map(r=>({engine:r.engine,width:r.width,base:r.base,fail:r.checks.filter(c=>!c.pass),axe:r.axe,errors:r.errors,external:r.external})),null,2));})();
+ }await browser.close();}fs.writeFileSync('/tmp/wop63-evidence/results.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results.map(r=>({engine:r.engine,width:r.width,base:r.base,fail:r.checks.filter(c=>!c.pass),axe:r.axe,errors:r.errors,external:r.external})),null,2));if(failed){console.error('FAILED');process.exitCode=1}})();

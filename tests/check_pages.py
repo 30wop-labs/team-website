@@ -11,6 +11,8 @@ NAV = ["index.html", "team.html", "projects.html", "privacy.html", "accessibilit
 
 # Only outbound link on the site: the project link approved in the story.
 ALLOWED_EXTERNAL = "https://github.com/30wop-labs/team-website"
+# Approved exception: the Accessibility Statement links to the public issues page.
+ISSUES_URL = "https://github.com/30wop-labs/team-website/issues"
 
 
 class Page(HTMLParser):
@@ -65,7 +67,8 @@ class PageTests(unittest.TestCase):
                     for key in ("href", "src"):
                         v = a.get(key)
                         if v and tag in ("a", "link", "script", "img"):
-                            if tag == "a" and v == ALLOWED_EXTERNAL:
+                            if tag == "a" and (v == ALLOWED_EXTERNAL
+                                                   or (v == ISSUES_URL and name == "accessibility.html")):
                                 continue
                             self.assertFalse(v.startswith(("http", "//", "/")), v)
                             self.assertNotIn("mailto:", v)
@@ -120,6 +123,28 @@ class PageTests(unittest.TestCase):
         self.assertIn('href="team.html" aria-current="page"', p.src)
         self.assertIn("Quinn Check", p.text)
         self.assertIn("\u201cWhat happens next?\u201d", p.text)
+
+    def test_nav_and_footer_links_point_to_existing_pages(self):
+        for name in NAV:
+            self.assertIn(os.path.join(ROOT, name), PAGES, name + " is linked from the nav but missing")
+        for path in PAGES:
+            p = load(path)
+            for tag, a in p.attrs:
+                href = a.get("href") if tag == "a" else None
+                if href and not href.startswith(("http", "#")):
+                    with self.subTest(page=os.path.basename(path), href=href):
+                        self.assertTrue(os.path.exists(os.path.join(ROOT, href.split("#")[0])), href)
+
+    def test_accessibility_statement(self):
+        p = load(os.path.join(ROOT, "accessibility.html"))
+        for text in ("WCAG) 2.2 at Level AA", "axe-core", "Lighthouse", "keyboard", "screen-reader",
+                     "Known limitations", "Last updated", "Feedback", "free GitHub account", "public"):
+            self.assertIn(text, p.text)
+        self.assertIn('href="%s"' % ISSUES_URL, p.src)
+        for bad in ("mailto:", "tel:", "<form", "@"):
+            self.assertNotIn(bad, p.src)
+        self.assertIn('href="accessibility.html" aria-current="page"', p.src)
+        self.assertEqual(p.src.count('aria-current="page"'), 1)
 
     def test_vendor_and_flags(self):
         for rel in ("assets/vendor/bootstrap/LICENSE", "assets/vendor/bootstrap/css/bootstrap.min.css",
