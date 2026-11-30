@@ -6,7 +6,8 @@ const axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
  const browser=await type.launch(engine==='chromium'?{channel:'chrome'}:{});
  for(const base of ['http://127.0.0.1:8058/','http://127.0.0.1:8057/team-website/'])for(const width of [1280,360,320]){
  const context=await browser.newContext({viewport:{width,height:900},hasTouch:true}); const page=await context.newPage(); page.setDefaultTimeout(3000); let errors=[],external=[];
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text())}); page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(new URL(r.url()).origin!==new URL(base).origin)external.push(r.url())});
+ const shot={active:false,used:false};const SHOT_WEBKIT_CSP="Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither the style-src directive nor the default-src directive of the Content Security Policy.";
+ page.on('console',m=>{if(m.type()!=='error')return;if(engine==='webkit'&&shot.active&&!shot.used&&m.text()===SHOT_WEBKIT_CSP){shot.used=true;return}errors.push(m.text())}); page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(new URL(r.url()).origin!==new URL(base).origin)external.push(r.url())});
  await page.goto(base);await page.waitForLoadState('networkidle');
  let row={engine,base,width,checks:[],errors,external};
  const check=async(name,fn)=>{try{await fn();row.checks.push({name,pass:true})}catch(e){row.checks.push({name,pass:false,error:e.message})}};
@@ -26,9 +27,8 @@ const axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
  row.semantics=await page.locator('body').ariaSnapshot();
  await page.emulateMedia({reducedMotion:'reduce'});row.motion=await page.getByTestId('hero').getByRole('link').evaluate(e=>({transition:getComputedStyle(e).transitionDuration,transform:getComputedStyle(e).transform}));
  await page.waitForTimeout(250);await check('no errors before screenshot',async()=>{assert.deepEqual(errors,[]);assert.deepEqual(external,[])});
- // Playwright's WebKit screenshot injects a <style> that the CSP (correctly) blocks. Tolerate that one exact message, only in WebKit, only once, only while the screenshot is taken.
- const SHOT_WEBKIT_CSP="Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither the style-src directive nor the default-src directive of the Content Security Policy.";
- const shotStart=errors.length; await page.screenshot({path:`/tmp/wop63-evidence/${engine}-${width}-${base.includes('8057')?'sub':'root'}.png`,fullPage:true});;await page.waitForTimeout(250);
- await check('no errors during screenshot',async()=>{let allowed=0;assert.deepEqual(errors.filter((e,i)=>{if(engine==='webkit'&&i>=shotStart&&e===SHOT_WEBKIT_CSP&&allowed<1){allowed++;return false}return true}),[])});if(row.checks.some(c=>!c.pass))failed=true;
+ // Playwright's WebKit screenshot injects a <style> that the CSP (correctly) blocks. Tolerate that one exact message, only in WebKit, only once, and only until the screenshot call resolves.
+ shot.active=true;try{await page.screenshot({path:`/tmp/wop63-evidence/${engine}-${width}-${base.includes('8057')?'sub':'root'}.png`,fullPage:true})}finally{shot.active=false}
+ await page.waitForTimeout(250);await check('no errors after screenshot',async()=>{assert.deepEqual(errors,[]);assert.deepEqual(external,[])});if(row.checks.some(c=>!c.pass))failed=true;
  results.push(row);fs.writeFileSync('/tmp/wop63-evidence/results.json',JSON.stringify(results,null,2));await context.close();
  }await browser.close();}fs.writeFileSync('/tmp/wop63-evidence/results.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results.map(r=>({engine:r.engine,width:r.width,base:r.base,fail:r.checks.filter(c=>!c.pass),axe:r.axe,errors:r.errors,external:r.external})),null,2));if(failed){console.error('FAILED');process.exitCode=1}})();
