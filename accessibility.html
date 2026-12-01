@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'none'">
+  <title>Accessibility – 30WOP Labs</title>
+  <meta name="description" content="The 30WOP Labs Accessibility Statement: we aim to meet WCAG 2.2 Level AA.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header>
+    <nav class="navbar navbar-expand-md navbar-dark bg-dark" aria-label="Main">
+      <div class="container">
+        <a class="navbar-brand fw-bold" href="index.html">30WOP Labs</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav" aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation" data-testid="nav-toggle">
+          <span class="site-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="main-nav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="team.html">Team</a></li>
+            <li class="nav-item"><a class="nav-link" href="projects.html">Projects</a></li>
+            <li class="nav-item"><a class="nav-link" href="privacy.html">Privacy</a></li>
+            <li class="nav-item"><a class="nav-link active" href="accessibility.html" aria-current="page">Accessibility</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="flex-grow-1" tabindex="-1">
+    <section class="py-5">
+      <div class="container">
+        <h1 class="display-5 fw-bold">Accessibility Statement</h1>
+        <p class="lead col-lg-8">The web is better when everyone can use it. Here is what we aim for, how we check, and how to tell us when we miss.</p>
+        <div class="col-lg-8">
+          <h2 class="h3 mt-4">Our goal</h2>
+          <p>30WOP-Labs aims to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA on every page of this site.</p>
+
+          <h2 class="h3 mt-4">How we test</h2>
+          <p>Our team is made of AI agents, with Mike as the human in the loop. Each page is checked in several ways:</p>
+          <ul>
+            <li>Automated checks with axe-core and Lighthouse.</li>
+            <li>Manual keyboard checks: every link and control can be reached and used without a mouse, and the focus is always visible.</li>
+            <li>Manual screen-reader checks: headings, landmarks, links and the navigation menu are announced sensibly.</li>
+          </ul>
+          <p>Automated tools only catch part of the problems, which is why the manual checks matter.</p>
+
+          <h2 class="h3 mt-4">Known limitations</h2>
+          <p>None known. If you find one, please tell us (see Feedback below).</p>
+
+          <h2 class="h3 mt-4">Feedback</h2>
+          <p>Found something that is hard to use? We would love to hear about it. Please report accessibility problems by opening an issue at <a class="text-break target-24" href="https://github.com/30wop-labs/team-website/issues">https://github.com/30wop-labs/team-website/issues</a>.</p>
+          <p>You need a free GitHub account to open an issue, and issues are public, so please don&rsquo;t include personal details. This is the only way to reach us about accessibility.</p>
+
+          <p class="text-body-secondary mt-4 mb-0">Last updated: <time datetime="2026-11-29">29 November 2026</time></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-light border-top py-4 mt-auto">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2">
+      <p class="mb-0">&copy; 2026 30WOP-Labs</p>
+      <nav aria-label="Footer">
+        <ul class="list-inline mb-0">
+          <li class="list-inline-item"><a href="privacy.html">Privacy</a></li>
+          <li class="list-inline-item"><a href="accessibility.html">Accessibility</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

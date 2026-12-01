@@ -9,8 +9,13 @@ from html.parser import HTMLParser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAV = ["index.html", "team.html", "projects.html", "privacy.html", "accessibility.html"]
 
-# Only outbound link on the site: the project link approved in the story.
-ALLOWED_EXTERNAL = "https://github.com/30wop-labs/team-website"
+# Only outbound links on the site: the project link (Story 3) and GitHub's privacy statement (Story 4).
+ALLOWED_EXTERNAL = (
+    "https://github.com/30wop-labs/team-website",
+    "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+)
+# Approved exception: the Accessibility Statement links to the public issues page.
+ISSUES_URL = "https://github.com/30wop-labs/team-website/issues"
 
 
 class Page(HTMLParser):
@@ -65,7 +70,8 @@ class PageTests(unittest.TestCase):
                     for key in ("href", "src"):
                         v = a.get(key)
                         if v and tag in ("a", "link", "script", "img"):
-                            if tag == "a" and v == ALLOWED_EXTERNAL:
+                            if tag == "a" and (v in ALLOWED_EXTERNAL
+                                                   or (v == ISSUES_URL and name == "accessibility.html")):
                                 continue
                             self.assertFalse(v.startswith(("http", "//", "/")), v)
                             self.assertNotIn("mailto:", v)
@@ -121,6 +127,47 @@ class PageTests(unittest.TestCase):
         self.assertIn("Quinn Check", p.text)
         self.assertIn("\u201cWhat happens next?\u201d", p.text)
 
+    def test_nav_and_footer_links_point_to_existing_pages(self):
+        for name in NAV:
+            self.assertIn(os.path.join(ROOT, name), PAGES, name + " is linked from the nav but missing")
+        for path in PAGES:
+            p = load(path)
+            for tag, a in p.attrs:
+                href = a.get("href") if tag == "a" else None
+                if href and not href.startswith(("http", "#")):
+                    with self.subTest(page=os.path.basename(path), href=href):
+                        self.assertTrue(os.path.exists(os.path.join(ROOT, href.split("#")[0])), href)
+
+    def test_accessibility_statement(self):
+        p = load(os.path.join(ROOT, "accessibility.html"))
+        for text in ("WCAG) 2.2 at Level AA", "axe-core", "Lighthouse", "keyboard", "screen-reader",
+                     "Known limitations", "Last updated", "Feedback", "free GitHub account", "public"):
+            self.assertIn(text, p.text)
+        self.assertIn('href="%s"' % ISSUES_URL, p.src)
+        for bad in ("mailto:", "tel:", "<form", "@"):
+            self.assertNotIn(bad, p.src)
+        self.assertIn('href="accessibility.html" aria-current="page"', p.src)
+        self.assertEqual(p.src.count('aria-current="page"'), 1)
+
+    def test_privacy(self):
+        p = load(os.path.join(ROOT, "privacy.html"))
+        text = " ".join(p.text.split())
+        self.assertIn("collects no personal data", text)
+        for w in ("cookies", "analytics", "trackers", "forms", "third-party scripts"):
+            self.assertIn(w, text)
+        self.assertIn("GitHub Pages", text)
+        self.assertIn("IP address", text)
+        self.assertIn("laws of Iowa, United States", text)
+        self.assertRegex(text, r"Last updated: \d{1,2} \w+ \d{4}")
+        hrefs = [a.get("href") for t, a in p.attrs if t == "a"]
+        self.assertIn("https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement", hrefs)
+        self.assertEqual(p.tags.count("h1"), 1)
+        self.assertGreaterEqual(p.tags.count("h2"), 3)
+        for bad in ("mailto:", "tel:", "<form", "<script", "cookie banner", "localStorage", "sessionStorage"):
+            self.assertNotIn(bad, p.src.replace('<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>', ""))
+        self.assertEqual(p.src.count('aria-current="page"'), 1)
+        self.assertIn('href="privacy.html" aria-current="page"', p.src)
+
     def test_vendor_and_flags(self):
         for rel in ("assets/vendor/bootstrap/LICENSE", "assets/vendor/bootstrap/css/bootstrap.min.css",
                     "assets/vendor/bootstrap/js/bootstrap.bundle.min.js", ".nojekyll", "README.md"):
@@ -132,7 +179,7 @@ class PageTests(unittest.TestCase):
 
     def test_forced_colors_toggler_and_target_size(self):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()
-        self.assertRegex(css, r"@media \(forced-colors: active\)\s*\{\s*\.navbar\s*\{[^}]*Canvas[^}]*\}[^@]*\.navbar-toggler-icon[^}]*CanvasText")
+        self.assertRegex(css, r"@media \(forced-colors: active\)\s*\{\s*\.navbar\s*\{[^}]*Canvas[^}]*\}[^@]*\.site-toggler-icon[^}]*CanvasText")
         self.assertRegex(css, r"@media \(forced-colors: active\)[^@]*\.navbar \.navbar-brand,\s*\.navbar \.nav-link,[^}]*\{[^}]*color:\s*CanvasText")
         self.assertRegex(css, r"\.card-text a\s*\{[^}]*min-height: 24px")
 
@@ -143,8 +190,18 @@ class PageTests(unittest.TestCase):
 
     def test_toggler_icon_is_same_origin(self):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()
-        self.assertIn('background-image: url("../img/navbar-toggler.svg")', css)
+        self.assertRegex(css, r'\.site-toggler-icon\s*\{[^}]*url\("\.\./img/navbar-toggler\.svg"\)')
         self.assertTrue(os.path.exists(os.path.join(ROOT, "assets/img/navbar-toggler.svg")))
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "assets/css/navbar-icon.css")))
+
+    def test_pages_use_site_icon_class_not_bootstrap_data_uri_class(self):
+        # Bootstrap's .navbar-toggler-icon resolves to a data: URI that the self-only CSP blocks, so no page may use it.
+        for page in PAGES:
+            html = open(os.path.join(ROOT, page)).read()
+            self.assertIn('class="site-toggler-icon"', html, page)
+            self.assertNotIn("navbar-toggler-icon", html, page)
+        css = open(os.path.join(ROOT, "assets/css/site.css")).read()
+        self.assertNotIn("url(data:", css.replace('"', "").replace("'", ""))
 
     def test_footer_link_contrast_meets_aa(self):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()

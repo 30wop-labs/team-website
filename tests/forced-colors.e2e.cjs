@@ -33,7 +33,7 @@ const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
           const m = await p.evaluate(() => {
             const bg = getComputedStyle(document.querySelector('.navbar')).backgroundColor;
             const els = [...document.querySelectorAll('.navbar-brand, .nav-link')].filter((e) => e.offsetParent);
-            const icon = getComputedStyle(document.querySelector('.navbar-toggler-icon')).backgroundColor;
+            const icon = getComputedStyle(document.querySelector('.site-toggler-icon')).backgroundColor;
             return { bg, icon, text: els.map((e) => [e.textContent.trim(), getComputedStyle(e).color]) };
           });
           const label = `${name} ${base}${page} expanded=${expanded}`;
