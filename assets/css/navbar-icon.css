@@ -1,0 +1,6 @@
+/* Mobile-menu icon from a same-origin file instead of Bootstrap's data: URI, which the self-only CSP blocks.
+   Loaded before Bootstrap and specific enough to win regardless of order, so the data: image is never requested. */
+.navbar .navbar-toggler .navbar-toggler-icon {
+  --bs-navbar-toggler-icon-bg: none;
+  background-image: url("../img/navbar-toggler.svg");
+}

@@ -189,9 +189,22 @@ class PageTests(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(ROOT, 'assets/img/favicon.svg')))
 
     def test_toggler_icon_is_same_origin(self):
-        css = open(os.path.join(ROOT, "assets/css/site.css")).read()
+        css = open(os.path.join(ROOT, "assets/css/navbar-icon.css")).read()
         self.assertIn('background-image: url("../img/navbar-toggler.svg")', css)
+        self.assertIn("--bs-navbar-toggler-icon-bg: none", css)
         self.assertTrue(os.path.exists(os.path.join(ROOT, "assets/img/navbar-toggler.svg")))
+
+    def test_no_data_uri_image_is_requested_by_site_styles(self):
+        # Bootstrap's own toggler icon is a data: URI that the self-only CSP blocks; the icon sheet must be
+        # linked before Bootstrap on every page so it is requested first and wins on specificity.
+        for page in PAGES:
+            html = open(os.path.join(ROOT, page)).read()
+            icon = html.index('<link rel="stylesheet" href="assets/css/navbar-icon.css">')
+            bootstrap = html.index('href="assets/vendor/bootstrap/css/bootstrap.min.css"')
+            self.assertLess(icon, bootstrap, page)
+        for name in ("navbar-icon.css", "site.css"):
+            css = open(os.path.join(ROOT, "assets/css", name)).read()
+            self.assertNotIn("url(data:", css.replace('"', "").replace("'", ""), name)
 
     def test_footer_link_contrast_meets_aa(self):
         css = open(os.path.join(ROOT, "assets/css/site.css")).read()

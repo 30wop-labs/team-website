@@ -61,12 +61,6 @@ footer a {
   }
 }
 
-/* Bootstrap's hamburger is a data: URI, which the self-only CSP blocks; use a same-origin file instead. */
-/* Set background-image directly: a url() inside a custom property resolves against the stylesheet that uses it (Bootstrap's), not this one. */
-.navbar-toggler-icon {
-  background-image: url("../img/navbar-toggler.svg");
-}
-
 /* Forced colors: engines disagree on whether the dark navbar background is overridden (Chromium turns it white, WebKit keeps #212529).
    Set both sides explicitly from system colours so the icon always contrasts with the navbar behind it. */
 @media (forced-colors: active) {
@@ -80,7 +74,7 @@ footer a {
     color: CanvasText !important;
   }
 
-  .navbar-toggler-icon {
+  .navbar .navbar-toggler .navbar-toggler-icon {
     background-image: none;
     background-color: CanvasText;
     -webkit-mask: url("../img/navbar-toggler.svg") center / 100% 100% no-repeat;
