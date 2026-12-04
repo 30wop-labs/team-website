@@ -14,6 +14,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 - Have Python 3, Node.js/npm, and the pinned Playwright tools. Use clean automated browser contexts without extensions. Browser checks are required in Chromium and WebKit for staging; use both for this procedure.
 - Confirm the deploy result and deployed SHA from GitHub, using your configured GitHub access. For production, the board approved this specific release, both tester reports cover it, Mike merged it, and a rollback baseline is recorded. The Release engineer never merges into `main`.
 - Browser installation uses an isolated `$smoke_tools/browsers` directory through exported `PLAYWRIGHT_BROWSERS_PATH`; retain that setting for subsequent browser commands.
+- Coming from deploy-staging: run every step in the same persistent interactive Bash session, retaining its exported staging variables.
 - Run steps in order. Replace placeholders before executing. Stop on any failure or unexpected output; do not edit site code or weaken checks.
 
 ## Steps
@@ -28,21 +29,31 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 
    For a preview or staging, record its own deploy evidence and exact commit instead.
 
-2. In a dedicated Bash terminal, set the environment URL. Production uses the value below; for a preview use its assigned URL, or for local staging use the `staging_base` URL configured once in deploy-staging step 1 (default `http://127.0.0.1:8090/`), setting `export smoke_base="$staging_base"` instead of the production assignment below. Always include the trailing slash and quote URLs, including any query string containing `?`.
+2. Coming from deploy-staging: stay in the same shell and skip this `bash` line. Start a new `bash` only for a standalone live smoke test. In that dedicated Bash terminal, set the environment URL. Production uses the value below; for a preview use its assigned URL, or for local staging use the `staging_base` URL configured once in deploy-staging step 1 (default `http://127.0.0.1:8090/`), setting `export smoke_base="$staging_base"` instead of the production assignment below. Always include the trailing slash and quote URLs, including any query string containing `?`.
 
    ```bash
    bash
+   set +H
    set -euo pipefail
    export smoke_base='https://30wop-labs.github.io/team-website/'
    python3 - <<'PY'
-   import os, urllib.request
+   import os, urllib.request, urllib.parse
    base = os.environ['smoke_base']
+   def origin(url):
+       parsed = urllib.parse.urlsplit(url)
+       assert parsed.scheme in ('http', 'https'), 'Unsupported URL scheme'
+       return parsed.scheme, parsed.hostname, parsed.port or (443 if parsed.scheme == 'https' else 80)
+   class CheckedRedirect(urllib.request.HTTPRedirectHandler):
+       def redirect_request(self, req, fp, code, msg, headers, newurl):
+           assert origin(newurl) == origin(base), 'Off-origin redirect blocked'
+           return super().redirect_request(req, fp, code, msg, headers, newurl)
+   opener = urllib.request.build_opener(CheckedRedirect())
    for page in ['index.html', 'team.html', 'projects.html', 'privacy.html', 'accessibility.html']:
        url = base + page
-       with urllib.request.urlopen(url, timeout=30) as response:
+       with opener.open(url, timeout=30) as response:
            print(response.status, response.url)
            assert response.status == 200, url
-           assert response.url == url, 'Unexpected redirect: ' + response.url
+           assert origin(response.url) == origin(base), 'Unexpected origin'
    PY
    ```
 
@@ -86,8 +97,16 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
      assert(['chromium', 'webkit'].includes(engine));
      const browser = await ({ chromium, webkit }[engine]).launch();
      try {
-       const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+       const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 } });
        const errors = [];
+       await context.route('**/*', async route => {
+         if (new URL(route.request().url()).origin !== base.origin) {
+           errors.push(`Blocked other origin: ${route.request().url()}`);
+           await route.abort();
+           return;
+         }
+         await route.continue();
+       });
        await context.exposeBinding('reportCSP', (_, message) => errors.push(message));
        await context.addInitScript(() => {
          document.addEventListener('securitypolicyviolation', e => {
