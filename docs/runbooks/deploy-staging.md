@@ -119,7 +119,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
 ## Expected results
 
-The recorded HEAD equals the supplied commit (the approved `develop` commit for a release, or the PR head for a documentation rehearsal); the checkout stays clean. Static checks pass. Every browser suite completes in Chromium and WebKit with no failed checks or unexpected findings. All five pages respond 200 and pass the smoke procedure at `$staging_base` (default `http://127.0.0.1:8090/`). No production configuration changes occur.
+The recorded HEAD equals the supplied commit (the approved `develop` commit for a release, or the PR head for a documentation rehearsal); the checkout stays clean. The static check passes only when `python3 tests/check_pages.py` exits 0 and ends with `OK` (15 tests on the current PR head). Known `ResourceWarning: unclosed file` lines pointing into `tests/check_pages.py` itself are allowed with that pass signal; they come from the existing test script opening files. Any `FAIL`, `ERROR`, traceback outside those warnings, or non-zero exit is a failure: stop and hand back. Do not edit or suppress the tests. Every browser suite completes in Chromium and WebKit with no failed checks or unexpected findings. All five pages respond 200 and pass the smoke procedure at `$staging_base` (default `http://127.0.0.1:8090/`). No production configuration changes occur.
 
 ## What to report
 
