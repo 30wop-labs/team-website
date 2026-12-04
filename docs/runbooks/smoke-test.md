@@ -13,6 +13,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 - Have the assigned release/PR URL, version, deployed commit and release issue's exact expected content (for example the Projects completion date and text).
 - Have Python 3, Node.js/npm, and a desktop browser. Use a clean browser context without extensions. Browser checks are required in Chromium and WebKit for staging; use both for this procedure.
 - Confirm the deploy result and deployed SHA from GitHub, using your configured GitHub access. For production, the board approved this specific release, both tester reports cover it, Mike merged it, and a rollback baseline is recorded. The Release engineer never merges into `main`.
+- Browser installation uses an isolated `$smoke_tools/browsers` directory through exported `PLAYWRIGHT_BROWSERS_PATH`; retain that setting for subsequent browser commands.
 - Run steps in order. Replace placeholders before executing. Stop on any failure or unexpected output; do not edit site code or weaken checks.
 
 ## Steps
@@ -49,6 +50,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 
    ```bash
    smoke_tools=$(mktemp -d)
+   export PLAYWRIGHT_BROWSERS_PATH="$smoke_tools/browsers"
    npm install --prefix "$smoke_tools" playwright@1.65.2
    "$smoke_tools/node_modules/.bin/playwright" install chromium webkit
    "$smoke_tools/node_modules/.bin/playwright" open --browser chromium "$smoke_base"
@@ -64,7 +66,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 
 5. On each page, click every main navigation and footer link; verify the expected page loads, correct title/content appears, and the current-page marker follows it. At mobile width (360 CSS pixels), open the menu, confirm links become visible, follow a link, then verify the menu also responds to keyboard activation. Confirm the release issue's exact expected user-facing content, including Projects completion text/date when specified. Record the observed value, not just “looks right.”
 
-6. Review Console and Network for every page after it settles: no console errors, uncaught errors, CSP violations, failed asset requests or automatic requests to another domain. Static outbound links may exist; inspect their destination without following them during the same-origin check. A deliberate outbound navigation is separate from automatic site traffic. Record console/network evidence for both browsers. Any unexplained error is failure; do not filter or suppress it.
+6. This console/CSP check is screenshot-free: do not capture screenshots during this pass. Review Console and Network for every page after it settles: no console errors, uncaught errors, CSP violations, failed asset requests or automatic requests to another domain. Static outbound links may exist; inspect their destination without following them during the same-origin check. A deliberate outbound navigation is separate from automatic site traffic. Record console/network evidence for both browsers. Any unexplained error is failure; do not filter or suppress it.
 
 ## Expected results
 

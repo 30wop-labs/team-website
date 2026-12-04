@@ -14,6 +14,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 - Board approval for this specific release is linked in the release issue. QA + Accessibility and Security have both passed the exact release commit; no later commits exist.
 - Record the rollback baseline using [rollback](rollback.md) before Mike merges. Any migration must have a tested undo or explicit board acceptance.
 - Have your configured GitHub access, Git, Python 3, Node.js with npm, and Chrome available. These tests use Chrome as their Chromium engine and Playwright WebKit.
+- Browser downloads are isolated in `$staging_work/browsers`; export `PLAYWRIGHT_BROWSERS_PATH` before installation and keep it set for every later browser command.
 - Commands require Bash with history expansion disabled using `set +H`, because later steps record background PIDs using `$!`.
 - Use a dedicated terminal and a new, unused checkout directory. Replace `<version>` and `<release commit>` with the assigned version and full commit SHA. Do not modify a shared checkout.
 - The staging port (default 8090) and fixed test ports 8058, 8057, 8196, 8195 and 18208 must be free. Existing test scripts use those fixed ports; do not stop someone else's servers. Evidence directories below must be new or reserved for this run; preserve earlier evidence.
@@ -47,6 +48,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    ```bash
    mkdir "$staging_work/tools"
    npm install --prefix "$staging_work/tools" playwright@1.65.2 axe-core@4.14.1
+   export PLAYWRIGHT_BROWSERS_PATH="$staging_work/browsers"
    export NODE_PATH="$staging_work/tools/node_modules"
    "$staging_work/tools/node_modules/.bin/playwright" install chromium webkit
    mkdir -p /tmp/wop63-evidence /tmp/wop67-evidence /tmp/wop71-evidence
@@ -97,14 +99,14 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    export QA_OUT='/tmp/wop108-evidence'
    ```
 
-5. Run the static check and every browser suite without editing them. Every `*.e2e.cjs` currently runs both Chromium (Chrome) and WebKit internally; `privacy` and `forced-colors` start their own ephemeral servers. Review all output and generated JSON, including assertion failures, reported failed checks, axe violations, console and CSP errors; exit status alone is insufficient for older scripts. Stop at the first failure. Other `*.qa.cjs` files are historical evidence helpers, not the assigned `*.e2e.cjs` suite.
+5. Run the static check and every browser suite without editing them. Every `*.e2e.cjs` currently runs both Chromium (Chrome) and WebKit internally; `privacy` and `forced-colors` start their own ephemeral servers. Review all output and generated JSON, including assertion failures, reported failed checks, axe violations, console and CSP errors; each suite must exit 0, and only the exact WebKit screenshot stylesheet message documented under Expected results is allowed. Stop at the first failure. Other `*.qa.cjs` files are historical evidence helpers, not the assigned `*.e2e.cjs` suite.
 
    ```bash
    python3 tests/check_pages.py
    for suite in tests/*.e2e.cjs; do
      printf 'Running %s\n' "$suite"
      node "$suite"
-     printf 'Review output and evidence now. Type PASS only if healthy: '
+     printf 'Review output and evidence now. Type PASS only for exit 0 and no errors except the exact allowed WebKit screenshot stylesheet message: '
      read -r suite_result
      test "$suite_result" = PASS
    done
@@ -121,7 +123,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
 ## Expected results
 
-The recorded HEAD equals the supplied commit (the approved `develop` commit for a release, or the PR head for a documentation rehearsal); the checkout stays clean. The static check passes only when `python3 tests/check_pages.py` exits 0 and ends with `OK` (15 tests on the current PR head). Known `ResourceWarning: unclosed file` lines pointing into `tests/check_pages.py` itself are allowed with that pass signal; they come from the existing test script opening files. Any `FAIL`, `ERROR`, traceback outside those warnings, or non-zero exit is a failure: stop and hand back. Do not edit or suppress the tests. Every browser suite completes in Chromium and WebKit with no failed checks or unexpected findings. All five pages respond 200 and pass the smoke procedure at `$staging_base` (default `http://127.0.0.1:8090/`). No production configuration changes occur.
+The recorded HEAD equals the supplied commit (the approved `develop` commit for a release, or the PR head for a documentation rehearsal); the checkout stays clean. The static check passes only when `python3 tests/check_pages.py` exits 0 and ends with `OK` (15 tests on the current PR head). Known `ResourceWarning: unclosed file` lines pointing into `tests/check_pages.py` itself are allowed with that pass signal; they come from the existing test script opening files. Any `FAIL`, `ERROR`, traceback outside those warnings, or non-zero exit is a failure: stop and hand back. Do not edit or suppress the tests. Each `tests/*.e2e.cjs` passes with exit code 0; its own error guard decides. Evidence may contain only this exact WebKit message during screenshot capture: "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither the style-src directive nor the default-src directive of the Content Security Policy." Playwright screenshot style injection causes this known artifact. Any other console, page or CSP error, any failed check, or a non-zero exit fails: stop and hand back. All five pages respond 200 and pass the smoke procedure at `$staging_base` (default `http://127.0.0.1:8090/`). No production configuration changes occur.
 
 ## What to report
 
