@@ -14,6 +14,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 - Board approval for this specific release is linked in the release issue. QA + Accessibility and Security have both passed the exact release commit; no later commits exist.
 - Record the rollback baseline using [rollback](rollback.md) before Mike merges. Any migration must have a tested undo or explicit board acceptance.
 - Have your configured GitHub access, Git, Python 3, Node.js with npm, and Chrome available. These tests use Chrome as their Chromium engine and Playwright WebKit.
+- Commands require Bash with history expansion disabled using `set +H`, because later steps record background PIDs using `$!`.
 - Use a dedicated terminal and a new, unused checkout directory. Replace `<version>` and `<release commit>` with the assigned version and full commit SHA. Do not modify a shared checkout.
 - The staging port (default 8090) and fixed test ports 8058, 8057, 8196, 8195 and 18208 must be free. Existing test scripts use those fixed ports; do not stop someone else's servers. Evidence directories below must be new or reserved for this run; preserve earlier evidence.
 - Run numbered steps in order. Any failed command or unexpected output means stop immediately; do not continue with another command or fix site/test code.
@@ -24,6 +25,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
    ```bash
    bash
+   set +H
    set -euo pipefail
    gh api /installation/repositories --jq '.total_count' >/dev/null
    export staging_port=8090
