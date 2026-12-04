@@ -1,0 +1,117 @@
+# Deploy staging
+
+## Purpose
+
+Rehearse the approved release of this static GitHub Pages site. There is no separate staging server: staging means serving a clean copy of `develop` at the release commit locally. This does not deploy production.
+
+## When to use
+
+When the Product Owner assigns a release, before opening its release PR into `main`.
+
+## Before you start
+
+- Board approval for this specific release is linked in the release issue. QA + Accessibility and Security have both passed the exact release commit; no later commits exist.
+- Record the rollback baseline using [rollback](rollback.md) before Mike merges. Any migration must have a tested undo or explicit board acceptance.
+- Have your configured GitHub access, Git, Python 3, Node.js with npm, and Chrome available. These tests use Chrome as their Chromium engine and Playwright WebKit.
+- Use a dedicated terminal and a new, unused checkout directory. Replace `<version>` and `<release commit>` with the assigned version and full commit SHA. Do not modify a shared checkout.
+- Ports 8080, 8058, 8057, 8196, 8195 and 18208 must be free. Existing test scripts use those fixed ports; do not stop someone else's servers. Evidence directories below must be new or reserved for this run; preserve earlier evidence.
+- Run numbered steps in order. Any failed command or unexpected output means stop immediately; do not continue with another command or fix site/test code.
+
+## Steps
+
+1. Check access, clone into a new temporary location, and verify the approved commit is exactly `origin/develop`. Run in a dedicated Bash shell so failures stop the sequence.
+
+   ```bash
+   bash
+   set -euo pipefail
+   gh api /installation/repositories --jq '.total_count' >/dev/null
+   staging_work=$(mktemp -d)
+   git clone https://github.com/30wop-labs/team-website "$staging_work/site"
+   cd "$staging_work/site"
+   release_commit='<release commit>'
+   git switch --detach "$release_commit"
+   test -z "$(git status --porcelain)"
+   test "$(git rev-parse HEAD)" = "$(git rev-parse origin/develop)"
+   test "$(git rev-parse HEAD)" = "$release_commit"
+   git rev-parse HEAD
+   ```
+
+2. Install test dependencies outside the checkout, including browsers. Chrome must already be installed; do not replace a managed Chrome installation. The existing tests launch it using `channel: 'chrome'`.
+
+   ```bash
+   mkdir "$staging_work/tools"
+   npm install --prefix "$staging_work/tools" playwright axe-core
+   export NODE_PATH="$staging_work/tools/node_modules"
+   "$staging_work/tools/node_modules/.bin/playwright" install chromium webkit
+   mkdir -p /tmp/wop63-evidence /tmp/wop67-evidence /tmp/wop71-evidence
+   mkdir -p /tmp/wop75-evidence /tmp/wop95-evidence /tmp/wop108-evidence
+   ```
+
+3. Serve the release using the authorized staging command. In a second dedicated terminal, change to the printed checkout path, then leave this server running. A bind error is a stop condition.
+
+   ```bash
+   pwd
+   python3 -m http.server 8080
+   ```
+
+4. Back in the first terminal, create a serving directory outside the checkout for the tests' `/team-website/` paths. Start compatibility servers for the fixed URLs in the existing scripts. Stop if any server exits or a port is occupied; never silently reuse an existing listener.
+
+   ```bash
+   mkdir "$staging_work/subpath"
+   ln -s "$PWD" "$staging_work/subpath/team-website"
+   server_pids=()
+   for port in 8058 8196; do
+     python3 -m http.server "$port" --bind 127.0.0.1 --directory "$PWD" >"$staging_work/server-$port.log" 2>&1 &
+     server_pids+=("$!")
+   done
+   for port in 8057 8195 18208; do
+     python3 -m http.server "$port" --bind 127.0.0.1 --directory "$staging_work/subpath" >"$staging_work/server-$port.log" 2>&1 &
+     server_pids+=("$!")
+   done
+   sleep 1
+   for pid in "${server_pids[@]}"; do kill -0 "$pid"; done
+   ```
+
+   The accessibility test appends both root and `team-website/` paths. Use the site root for its root variant: serve the checkout root as well as the subpath in the same temporary serving directory:
+
+   ```bash
+   for item in index.html team.html projects.html privacy.html accessibility.html assets; do
+     ln -s "$PWD/$item" "$staging_work/subpath/$item"
+   done
+   export QA_BASE='http://127.0.0.1:18208/'
+   export QA_OUT='/tmp/wop108-evidence'
+   ```
+
+5. Run the static check and every browser suite without editing them. Every `*.e2e.cjs` currently runs both Chromium (Chrome) and WebKit internally; `privacy` and `forced-colors` start their own ephemeral servers. Review all output and generated JSON, including assertion failures, reported failed checks, axe violations, console and CSP errors; exit status alone is insufficient for older scripts. Stop at the first failure. Other `*.qa.cjs` files are historical evidence helpers, not the assigned `*.e2e.cjs` suite.
+
+   ```bash
+   python3 tests/check_pages.py
+   for suite in tests/*.e2e.cjs; do
+     printf 'Running %s\n' "$suite"
+     node "$suite"
+     printf 'Review output and evidence now. Type PASS only if healthy: '
+     read -r suite_result
+     test "$suite_result" = PASS
+   done
+   ```
+
+6. Run [smoke-test](smoke-test.md) with `smoke_base='http://127.0.0.1:8080/'`. Load Home, Team, Projects, Privacy and Accessibility in Chrome and WebKit using the Playwright inspector command there. Confirm the release issue's expected content and all listed behavior. Record each engine's result. The local site has no backend health endpoint; the five HTTP responses and functional checks are its health check.
+
+7. Stop only the temporary servers you started, and use Ctrl-C in the 8080 terminal. Keep logs and evidence for the handoff. Confirm the checkout is unchanged.
+
+   ```bash
+   kill "${server_pids[@]}"
+   git status --porcelain
+   ```
+
+## Expected results
+
+The recorded HEAD equals the approved `develop` commit; the checkout stays clean. Static checks pass. Every browser suite completes in Chromium and WebKit with no failed checks or unexpected findings. All five pages respond 200 and pass the smoke procedure at port 8080. No production configuration changes occur.
+
+## What to report
+
+First line: release PR URL (or the release URL if already available). Include version, full release SHA, board approval link, both tester report links, local staging URL and its local-only limitation, static and per-suite/browser results, five-page smoke result, evidence/log links, rollback baseline and any failures. Do not open the release PR until staging passes; when reporting a failure before that PR exists, put the assigned release issue URL first and state that no release PR exists yet.
+
+## Stop and hand back
+
+On any failure, occupied port, unexpected checkout state, missing dependency/access, stale approval or tester report, new commit, or missing rollback baseline: stop, change nothing further, and report the exact failed step with sanitized logs. Reassign the issue to the Product Owner as `todo`. Do not fix code, alter tests, skip a check, change Pages settings or edit `.github/workflows/`. GitHub access failure: report “GitHub token missing or expired”; leave credential repair to Mike. A production outage or failed rollback requires an URGENT report.
