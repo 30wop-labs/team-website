@@ -112,13 +112,32 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    done
    ```
 
-6. Run [smoke-test](smoke-test.md) with `smoke_base="$staging_base"` (the URL configured in step 1). Load Home, Team, Projects, Privacy and Accessibility in Chrome and WebKit using the Playwright inspector command there. Confirm the release issue's expected content and all listed behavior. Record each engine's result. The local site has no backend health endpoint; the five HTTP responses and functional checks are its health check.
+6. Run [smoke-test](smoke-test.md) with `smoke_base="$staging_base"` (the URL configured in step 1). Run its full automated, screenshot-free Playwright block in Chromium and WebKit for Home, Team, Projects, Privacy and Accessibility. Reuse the staging tools and browser path as documented there. Confirm the release issue's expected content and all listed behavior. Record each engine's result. The local site has no backend health endpoint; the five HTTP responses and functional checks are its health check.
 
 7. Stop only the temporary servers you started. Keep logs and evidence for the handoff. Confirm the checkout is unchanged.
 
    ```bash
    kill "${server_pids[@]}"
    git status --porcelain
+   python3 - <<'PYCLEAN'
+   import os, socket, time
+   ports = [int(os.environ['staging_port']), 8057, 8058, 8195, 8196, 18208]
+   deadline = time.monotonic() + 5
+   while True:
+       busy = []
+       for port in ports:
+           with socket.socket() as listener:
+               try:
+                   listener.bind(('127.0.0.1', port))
+               except OSError:
+                   busy.append(port)
+       if not busy:
+           print('All rehearsal ports free:', ports)
+           break
+       if time.monotonic() >= deadline:
+           raise SystemExit(f'Ports still unavailable after 5 seconds: {busy}')
+       time.sleep(0.25)
+   PYCLEAN
    ```
 
 ## Expected results

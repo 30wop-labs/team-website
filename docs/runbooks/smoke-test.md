@@ -11,7 +11,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 ## Before you start
 
 - Have the assigned release/PR URL, version, deployed commit and release issue's exact expected content (for example the Projects completion date and text).
-- Have Python 3, Node.js/npm, and a desktop browser. Use a clean browser context without extensions. Browser checks are required in Chromium and WebKit for staging; use both for this procedure.
+- Have Python 3, Node.js/npm, and the pinned Playwright tools. Use clean automated browser contexts without extensions. Browser checks are required in Chromium and WebKit for staging; use both for this procedure.
 - Confirm the deploy result and deployed SHA from GitHub, using your configured GitHub access. For production, the board approved this specific release, both tester reports cover it, Mike merged it, and a rollback baseline is recorded. The Release engineer never merges into `main`.
 - Browser installation uses an isolated `$smoke_tools/browsers` directory through exported `PLAYWRIGHT_BROWSERS_PATH`; retain that setting for subsequent browser commands.
 - Run steps in order. Replace placeholders before executing. Stop on any failure or unexpected output; do not edit site code or weaken checks.
@@ -46,27 +46,97 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
    PY
    ```
 
-3. Set up browser inspection outside the repository. If using staging's dedicated tools directory, reuse that installation instead of reinstalling. This setup does not change repository files.
+3. Set up the pinned tools outside the repository. For staging, reuse its installation and browser path with `smoke_tools="$staging_work/tools"`; skip only the installation block below when reusing it.
 
    ```bash
    smoke_tools=$(mktemp -d)
    export PLAYWRIGHT_BROWSERS_PATH="$smoke_tools/browsers"
    npm install --prefix "$smoke_tools" playwright@1.65.2
    "$smoke_tools/node_modules/.bin/playwright" install chromium webkit
-   "$smoke_tools/node_modules/.bin/playwright" open --browser chromium "$smoke_base"
    ```
 
-   Inspect the Chromium window, then close it and repeat in WebKit:
+4. Pass the release issue's exact Projects content as a value. Replace the placeholder before running; do not derive the expected value from the site under test. Run this full screenshot-free check once per browser. It checks every page, navigation/footer destination, mobile menu (pointer and keyboard), release content, console, CSP and network. The script exits non-zero on any failure; record each browser's exit code. No screenshot exception applies here. Static outbound links outside navigation/footer are not followed.
 
    ```bash
-   "$smoke_tools/node_modules/.bin/playwright" open --browser webkit "$smoke_base"
+   export NODE_PATH="$smoke_tools/node_modules"
+   export smoke_expected='<expected Projects completion text>'
+   for smoke_browser in chromium webkit; do
+     export smoke_browser
+     node <<'JSSMOKE'
+   const assert = require('node:assert/strict');
+   const { chromium, webkit } = require('playwright');
+   (async () => {
+     const base = new URL(process.env.smoke_base);
+     const expected = process.env.smoke_expected;
+     assert(expected && !expected.startsWith('<'), 'Supply release-time expected content');
+     const engine = process.env.smoke_browser;
+     assert(['chromium', 'webkit'].includes(engine));
+     const browser = await ({ chromium, webkit }[engine]).launch();
+     try {
+       const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+       const errors = [];
+       await context.exposeBinding('reportCSP', (_, message) => errors.push(message));
+       await context.addInitScript(() => {
+         document.addEventListener('securitypolicyviolation', e => {
+           window.reportCSP(`CSP: ${e.violatedDirective} ${e.blockedURI}`);
+         });
+       });
+       context.on('request', r => {
+         if (new URL(r.url()).origin !== base.origin) errors.push(`Other origin: ${r.url()}`);
+       });
+       context.on('requestfailed', r => errors.push(`Request failed: ${r.url()}`));
+       context.on('response', r => {
+         if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`);
+       });
+       const page = await context.newPage();
+       page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+       page.on('pageerror', e => errors.push(e.message));
+       async function load(url) {
+         const response = await page.goto(url, { waitUntil: 'networkidle' });
+         assert.equal(response.status(), 200, url);
+         assert.equal(page.url(), url, 'Unexpected redirect');
+       }
+       for (const name of ['index.html', 'team.html', 'projects.html', 'privacy.html', 'accessibility.html']) {
+         const url = new URL(name, base).href;
+         await load(url);
+         if (name === 'projects.html') {
+           const observed = await page.locator('main').innerText();
+           assert(observed.includes(expected), `Missing expected content: ${expected}`);
+           console.log(`${engine}: observed Projects content: ${expected}`);
+         }
+         const links = await page.locator('nav a[href], footer a[href]').evaluateAll(
+           nodes => [...new Set(nodes.map(n => n.href))]);
+         assert(links.length > 0, 'No navigation/footer links');
+         for (const target of links) {
+           assert.equal(new URL(target).origin, base.origin, 'External navigation/footer link');
+           await load(target);
+         }
+         await load(url);
+         const toggle = page.getByTestId('nav-toggle');
+         await toggle.click();
+         await page.waitForFunction(() => document.querySelector('#main-nav').classList.contains('show'));
+         assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+         assert(await page.locator('#main-nav a').first().isVisible());
+         await toggle.focus();
+         await page.keyboard.press('Enter');
+         await page.waitForFunction(() => !document.querySelector('#main-nav').classList.contains('show'));
+         await page.keyboard.press('Enter');
+         await page.waitForFunction(() => document.querySelector('#main-nav').classList.contains('show'));
+         assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+         assert.deepEqual(errors, [], `${engine} ${name}: console/CSP/network failures`);
+         console.log(`${engine} ${name}: HTTP, links, menu, console/CSP/network PASS`);
+       }
+       await context.close();
+     } finally {
+       await browser.close();
+     }
+   })().catch(error => { console.error(error); process.exitCode = 1; });
+   JSSMOKE
+     smoke_exit=$?
+     printf '%s smoke exit: %s\n' "$smoke_browser" "$smoke_exit"
+     test "$smoke_exit" -eq 0
+   done
    ```
-
-4. In each browser, open developer tools before navigating. Enable preserved Console and Network logs; clear them before each page. Load Home (`index.html`), Team (`team.html`), Projects (`projects.html`), Privacy (`privacy.html`), and Accessibility (`accessibility.html`). Confirm visible content, HTTP 200 for each document, and successful same-origin asset responses. Do not treat the HTTP command alone as a functional pass.
-
-5. On each page, click every main navigation and footer link; verify the expected page loads, correct title/content appears, and the current-page marker follows it. At mobile width (360 CSS pixels), open the menu, confirm links become visible, follow a link, then verify the menu also responds to keyboard activation. Confirm the release issue's exact expected user-facing content, including Projects completion text/date when specified. Record the observed value, not just “looks right.”
-
-6. This console/CSP check is screenshot-free: do not capture screenshots during this pass. Review Console and Network for every page after it settles: no console errors, uncaught errors, CSP violations, failed asset requests or automatic requests to another domain. Static outbound links may exist; inspect their destination without following them during the same-origin check. A deliberate outbound navigation is separate from automatic site traffic. Record console/network evidence for both browsers. Any unexplained error is failure; do not filter or suppress it.
 
 ## Expected results
 
