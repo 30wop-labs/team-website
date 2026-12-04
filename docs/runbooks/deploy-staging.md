@@ -10,6 +10,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
 ## Before you start
 
+- For a documentation PR rehearsal, use the assigned PR head and report rehearsal evidence only; production approval and release tester prerequisites below apply to real releases.
 - Board approval for this specific release is linked in the release issue. QA + Accessibility and Security have both passed the exact release commit; no later commits exist.
 - Record the rollback baseline using [rollback](rollback.md) before Mike merges. Any migration must have a tested undo or explicit board acceptance.
 - Have your configured GitHub access, Git, Python 3, Node.js with npm, and Chrome available. These tests use Chrome as their Chromium engine and Playwright WebKit.
@@ -19,7 +20,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
 ## Steps
 
-1. Check access, clone into a new temporary location, and verify the approved commit is exactly `origin/develop`. Run in a dedicated Bash shell so failures stop the sequence.
+1. Check access, clone into a new temporary location, and verify the clean checkout matches the supplied full release commit. For a real release, the supplied commit must be the approved `develop` commit; confirm that in the release issue before starting. For a documentation PR rehearsal only, use its full head SHA as `<release commit>` and fetch the PR head as shown below. Rehearsal does not authorize a release. Run in a dedicated Bash shell so failures stop the sequence.
 
    ```bash
    bash
@@ -29,9 +30,10 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    git clone https://github.com/30wop-labs/team-website "$staging_work/site"
    cd "$staging_work/site"
    release_commit='<release commit>'
+   # PR-head rehearsal only: replace <number> and run before switching:
+   # git fetch origin pull/<number>/head
    git switch --detach "$release_commit"
    test -z "$(git status --porcelain)"
-   test "$(git rev-parse HEAD)" = "$(git rev-parse origin/develop)"
    test "$(git rev-parse HEAD)" = "$release_commit"
    git rev-parse HEAD
    ```
@@ -40,7 +42,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
    ```bash
    mkdir "$staging_work/tools"
-   npm install --prefix "$staging_work/tools" playwright axe-core
+   npm install --prefix "$staging_work/tools" playwright@1.65.2 axe-core@4.14.1
    export NODE_PATH="$staging_work/tools/node_modules"
    "$staging_work/tools/node_modules/.bin/playwright" install chromium webkit
    mkdir -p /tmp/wop63-evidence /tmp/wop67-evidence /tmp/wop71-evidence
@@ -51,7 +53,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
    ```bash
    pwd
-   python3 -m http.server 8080
+   python3 -m http.server 8080 --bind 127.0.0.1
    ```
 
 4. Back in the first terminal, create a serving directory outside the checkout for the tests' `/team-website/` paths. Start compatibility servers for the fixed URLs in the existing scripts. Stop if any server exits or a port is occupied; never silently reuse an existing listener.
@@ -106,7 +108,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
 ## Expected results
 
-The recorded HEAD equals the approved `develop` commit; the checkout stays clean. Static checks pass. Every browser suite completes in Chromium and WebKit with no failed checks or unexpected findings. All five pages respond 200 and pass the smoke procedure at port 8080. No production configuration changes occur.
+The recorded HEAD equals the supplied commit (the approved `develop` commit for a release, or the PR head for a documentation rehearsal); the checkout stays clean. Static checks pass. Every browser suite completes in Chromium and WebKit with no failed checks or unexpected findings. All five pages respond 200 and pass the smoke procedure at port 8080. No production configuration changes occur.
 
 ## What to report
 

@@ -49,7 +49,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 
    ```bash
    smoke_tools=$(mktemp -d)
-   npm install --prefix "$smoke_tools" playwright
+   npm install --prefix "$smoke_tools" playwright@1.65.2
    "$smoke_tools/node_modules/.bin/playwright" install chromium webkit
    "$smoke_tools/node_modules/.bin/playwright" open --browser chromium "$smoke_base"
    ```
