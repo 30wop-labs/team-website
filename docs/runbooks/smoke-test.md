@@ -146,14 +146,15 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
          await load(url);
          const toggle = page.getByTestId('nav-toggle');
          await toggle.click();
-         await page.waitForFunction(() => document.querySelector('#main-nav').classList.contains('show'));
+         await page.waitForFunction(() => document.querySelector('#main-nav').classList.contains('show') && !document.querySelector('#main-nav.collapsing, #main-nav .collapsing'));
          assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
          assert(await page.locator('#main-nav a').first().isVisible());
          await toggle.focus();
          await page.keyboard.press('Enter');
-         await page.waitForFunction(() => !document.querySelector('#main-nav').classList.contains('show'));
+         await page.waitForFunction(() => !document.querySelector('#main-nav').classList.contains('show') && !document.querySelector('#main-nav.collapsing, #main-nav .collapsing'));
+         assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
          await page.keyboard.press('Enter');
-         await page.waitForFunction(() => document.querySelector('#main-nav').classList.contains('show'));
+         await page.waitForFunction(() => document.querySelector('#main-nav').classList.contains('show') && !document.querySelector('#main-nav.collapsing, #main-nav .collapsing'));
          assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
          assert.deepEqual(errors, [], `${engine} ${name}: console/CSP/network failures`);
          console.log(`${engine} ${name}: HTTP, links, menu, console/CSP/network PASS`);
