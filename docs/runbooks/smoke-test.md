@@ -27,7 +27,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 
    For a preview or staging, record its own deploy evidence and exact commit instead.
 
-2. In a dedicated Bash terminal, set the environment URL. Production uses the value below; for a preview use its assigned URL, or for local staging use `http://127.0.0.1:8080/`. Always include the trailing slash and quote URLs, including any query string containing `?`.
+2. In a dedicated Bash terminal, set the environment URL. Production uses the value below; for a preview use its assigned URL, or for local staging use the `staging_base` URL configured once in deploy-staging step 1 (default `http://127.0.0.1:8090/`), setting `export smoke_base="$staging_base"` instead of the production assignment below. Always include the trailing slash and quote URLs, including any query string containing `?`.
 
    ```bash
    bash

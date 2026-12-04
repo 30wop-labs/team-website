@@ -15,7 +15,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 - Record the rollback baseline using [rollback](rollback.md) before Mike merges. Any migration must have a tested undo or explicit board acceptance.
 - Have your configured GitHub access, Git, Python 3, Node.js with npm, and Chrome available. These tests use Chrome as their Chromium engine and Playwright WebKit.
 - Use a dedicated terminal and a new, unused checkout directory. Replace `<version>` and `<release commit>` with the assigned version and full commit SHA. Do not modify a shared checkout.
-- Ports 8080, 8058, 8057, 8196, 8195 and 18208 must be free. Existing test scripts use those fixed ports; do not stop someone else's servers. Evidence directories below must be new or reserved for this run; preserve earlier evidence.
+- The staging port (default 8090) and fixed test ports 8058, 8057, 8196, 8195 and 18208 must be free. Existing test scripts use those fixed ports; do not stop someone else's servers. Evidence directories below must be new or reserved for this run; preserve earlier evidence.
 - Run numbered steps in order. Any failed command or unexpected output means stop immediately; do not continue with another command or fix site/test code.
 
 ## Steps
@@ -26,6 +26,8 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    bash
    set -euo pipefail
    gh api /installation/repositories --jq '.total_count' >/dev/null
+   export staging_port=8090
+   export staging_base="http://127.0.0.1:${staging_port}/"
    staging_work=$(mktemp -d)
    git clone https://github.com/30wop-labs/team-website "$staging_work/site"
    cd "$staging_work/site"
@@ -49,19 +51,28 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    mkdir -p /tmp/wop75-evidence /tmp/wop95-evidence /tmp/wop108-evidence
    ```
 
-3. Serve the release using the authorized staging command. In a second dedicated terminal, change to the printed checkout path, then leave this server running. A bind error is a stop condition.
+3. Check every required port before starting any server. A failed bind means stop and hand back; never stop the existing listener or substitute another port during the run. Then serve the release on the configured loopback port. Keep this dedicated terminal open; the server runs in the background with the compatibility servers.
 
    ```bash
-   pwd
-   python3 -m http.server 8080 --bind 127.0.0.1
+   python3 - <<'PYPORT'
+   import os, socket
+   for port in [int(os.environ['staging_port']), 8057, 8058, 8195, 8196, 18208]:
+       with socket.socket() as listener:
+           listener.bind(('127.0.0.1', port))
+       print(f'Port {port}: free')
+   PYPORT
+   server_pids=()
+   python3 -m http.server "$staging_port" --bind 127.0.0.1 >"$staging_work/staging-server.log" 2>&1 &
+   server_pids+=("$!")
+   sleep 1
+   kill -0 "${server_pids[0]}"
    ```
 
-4. Back in the first terminal, create a serving directory outside the checkout for the tests' `/team-website/` paths. Start compatibility servers for the fixed URLs in the existing scripts. Stop if any server exits or a port is occupied; never silently reuse an existing listener.
+4. In the same terminal, create a serving directory outside the checkout for the tests' `/team-website/` paths. Start compatibility servers for the fixed URLs in the existing scripts. Stop if any server exits or a port is occupied; never silently reuse an existing listener.
 
    ```bash
    mkdir "$staging_work/subpath"
    ln -s "$PWD" "$staging_work/subpath/team-website"
-   server_pids=()
    for port in 8058 8196; do
      python3 -m http.server "$port" --bind 127.0.0.1 --directory "$PWD" >"$staging_work/server-$port.log" 2>&1 &
      server_pids+=("$!")
@@ -97,9 +108,9 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    done
    ```
 
-6. Run [smoke-test](smoke-test.md) with `smoke_base='http://127.0.0.1:8080/'`. Load Home, Team, Projects, Privacy and Accessibility in Chrome and WebKit using the Playwright inspector command there. Confirm the release issue's expected content and all listed behavior. Record each engine's result. The local site has no backend health endpoint; the five HTTP responses and functional checks are its health check.
+6. Run [smoke-test](smoke-test.md) with `smoke_base="$staging_base"` (the URL configured in step 1). Load Home, Team, Projects, Privacy and Accessibility in Chrome and WebKit using the Playwright inspector command there. Confirm the release issue's expected content and all listed behavior. Record each engine's result. The local site has no backend health endpoint; the five HTTP responses and functional checks are its health check.
 
-7. Stop only the temporary servers you started, and use Ctrl-C in the 8080 terminal. Keep logs and evidence for the handoff. Confirm the checkout is unchanged.
+7. Stop only the temporary servers you started. Keep logs and evidence for the handoff. Confirm the checkout is unchanged.
 
    ```bash
    kill "${server_pids[@]}"
@@ -108,7 +119,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
 ## Expected results
 
-The recorded HEAD equals the supplied commit (the approved `develop` commit for a release, or the PR head for a documentation rehearsal); the checkout stays clean. Static checks pass. Every browser suite completes in Chromium and WebKit with no failed checks or unexpected findings. All five pages respond 200 and pass the smoke procedure at port 8080. No production configuration changes occur.
+The recorded HEAD equals the supplied commit (the approved `develop` commit for a release, or the PR head for a documentation rehearsal); the checkout stays clean. Static checks pass. Every browser suite completes in Chromium and WebKit with no failed checks or unexpected findings. All five pages respond 200 and pass the smoke procedure at `$staging_base` (default `http://127.0.0.1:8090/`). No production configuration changes occur.
 
 ## What to report
 
