@@ -1,0 +1,137 @@
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 2000;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  color: #000;
+  border: 2px solid #000;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.navbar-toggler:focus-visible,
+.navbar .nav-link:focus-visible,
+.navbar-brand:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #000;
+}
+
+main:focus {
+  outline: none;
+}
+
+footer a {
+  color: #0a58ca;
+  display: inline-block;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 0.25rem 0;
+}
+
+.hero {
+  background: linear-gradient(135deg, #f1f3ff 0%, #fff 100%);
+}
+.hero-kicker {
+  color: #3d3d9e;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hero .btn {
+  transition: transform 0.15s ease-in-out;
+}
+.hero .btn:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Mobile-menu icon: the site's own class with a same-origin SVG. Bootstrap's .navbar-toggler-icon is not used because its
+   data: URI is blocked by the self-only CSP. Same box as Bootstrap's icon (1.5em square, centred, contained). */
+.site-toggler-icon {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: middle;
+  background: url("../img/navbar-toggler.svg") center / 100% no-repeat;
+}
+
+/* Forced colors: engines disagree on whether the dark navbar background is overridden (Chromium turns it white, WebKit keeps #212529).
+   Set both sides explicitly from system colours so the icon always contrasts with the navbar behind it. */
+@media (forced-colors: active) {
+  .navbar {
+    background-color: Canvas !important;
+  }
+
+  .navbar .navbar-brand,
+  .navbar .nav-link,
+  .navbar .nav-link.active {
+    color: CanvasText !important;
+  }
+
+  .navbar .navbar-toggler .site-toggler-icon {
+    background-image: none;
+    background-color: CanvasText;
+    -webkit-mask: url("../img/navbar-toggler.svg") center / 100% 100% no-repeat;
+    mask: url("../img/navbar-toggler.svg") center / 100% 100% no-repeat;
+  }
+}
+
+/* Keep inline links in cards at least 24x24 CSS px (WCAG 2.2 target size). */
+.card-text a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 0.25rem 0;
+}
+
+/* Inline text links on the Accessibility Statement also meet the 24x24 target size. */
+.target-24 {
+  display: inline-block;
+  min-height: 24px;
+  padding: 0.25rem 0;
+}
+
+.team-card .team-role {
+  color: #3d3d9e;
+}
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 0.75rem;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #fff;
+}
+.avatar-human { background: #212529; }
+.avatar-a1 { background: #3d3d9e; }
+.avatar-a2 { background: #0a58ca; }
+.avatar-a3 { background: #146c43; }
+.avatar-a4 { background: #8a3b00; }
+.avatar-a5 { background: #6a1b9a; }
+.avatar-a6 { background: #b02a37; }
+
+/* Standalone links on text pages keep a 24x24 CSS px target (WCAG 2.2). */
+.policy p > a:only-child {
+  display: inline-block;
+  min-height: 24px;
+  padding: 0.25rem 0;
+}
