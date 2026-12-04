@@ -57,17 +57,30 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
 
 4. Pass the release issue's exact Projects content as a value. Replace the placeholder before running; do not derive the expected value from the site under test. Run this full screenshot-free check once per browser. It checks every page, navigation/footer destination, mobile menu (pointer and keyboard), release content, console, CSP and network. The script exits non-zero on any failure; record each browser's exit code. No screenshot exception applies here. Static outbound links outside navigation/footer are not followed.
 
+   For live testing, first use a fresh clean clone checked out at the deployed release commit; run extraction from that clone's root. For staging use the existing clean rehearsal checkout. Keep the script below in this document; do not paste it into a terminal. For standalone smoke testing set `staging_work="$smoke_tools"` so the extracted file stays outside the checkout.
+
    ```bash
    export NODE_PATH="$smoke_tools/node_modules"
    export smoke_expected='<expected Projects completion text>'
+   python3 -c 'import pathlib,sys; s=pathlib.Path("docs/runbooks/smoke-test.md").read_text(); a="// BEGIN " + "smoke.cjs"; b="// END " + "smoke.cjs"; assert s.count(a)==s.count(b)==1; pathlib.Path(sys.argv[1]).write_text(s.split(a,1)[1].split(b,1)[0])' "$staging_work/smoke.cjs"
+   test -s "$staging_work/smoke.cjs"
+   node --check "$staging_work/smoke.cjs"
    for smoke_browser in chromium webkit; do
      export smoke_browser
-     node <<'JSSMOKE'
+     smoke_exit=0
+     node "$staging_work/smoke.cjs" "$smoke_base" "$smoke_expected" || smoke_exit=$?
+     printf '%s smoke exit: %s\n' "$smoke_browser" "$smoke_exit"
+     test "$smoke_exit" -eq 0
+   done
+   ```
+
+   ```js
+   // BEGIN smoke.cjs
    const assert = require('node:assert/strict');
    const { chromium, webkit } = require('playwright');
    (async () => {
-     const base = new URL(process.env.smoke_base);
-     const expected = process.env.smoke_expected;
+     const base = new URL(process.argv[2]);
+     const expected = process.argv[3];
      assert(expected && !expected.startsWith('<'), 'Supply release-time expected content');
      const engine = process.env.smoke_browser;
      assert(['chromium', 'webkit'].includes(engine));
@@ -131,11 +144,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
        await browser.close();
      }
    })().catch(error => { console.error(error); process.exitCode = 1; });
-   JSSMOKE
-     smoke_exit=$?
-     printf '%s smoke exit: %s\n' "$smoke_browser" "$smoke_exit"
-     test "$smoke_exit" -eq 0
-   done
+   // END smoke.cjs
    ```
 
 ## Expected results

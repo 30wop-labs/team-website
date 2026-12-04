@@ -112,7 +112,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    done
    ```
 
-6. Run [smoke-test](smoke-test.md) with `smoke_base="$staging_base"` (the URL configured in step 1). Run its full automated, screenshot-free Playwright block in Chromium and WebKit for Home, Team, Projects, Privacy and Accessibility. Reuse the staging tools and browser path as documented there. Confirm the release issue's expected content and all listed behavior. Record each engine's result. The local site has no backend health endpoint; the five HTTP responses and functional checks are its health check.
+6. Run [smoke-test](smoke-test.md) with `smoke_base="$staging_base"` (the URL configured in step 1). Follow its extraction command from this clean checkout to write the marked JavaScript block to "$staging_work/smoke.cjs", check it is non-empty and run `node --check` before executing it. Run its automated, screenshot-free Playwright check in Chromium and WebKit for Home, Team, Projects, Privacy and Accessibility. Reuse the staging tools and browser path as documented there. Confirm the release issue's expected content and all listed behavior. Record each engine's result. The local site has no backend health endpoint; the five HTTP responses and functional checks are its health check.
 
 7. Stop only the temporary servers you started. Keep logs and evidence for the handoff. Confirm the checkout is unchanged.
 
@@ -122,11 +122,12 @@ When the Product Owner assigns a release, before opening its release PR into `ma
    python3 - <<'PYCLEAN'
    import os, socket, time
    ports = [int(os.environ['staging_port']), 8057, 8058, 8195, 8196, 18208]
-   deadline = time.monotonic() + 5
+   deadline = time.monotonic() + 30
    while True:
        busy = []
        for port in ports:
            with socket.socket() as listener:
+               listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                try:
                    listener.bind(('127.0.0.1', port))
                except OSError:
@@ -135,7 +136,10 @@ When the Product Owner assigns a release, before opening its release PR into `ma
            print('All rehearsal ports free:', ports)
            break
        if time.monotonic() >= deadline:
-           raise SystemExit(f'Ports still unavailable after 5 seconds: {busy}')
+           import subprocess
+           for port in busy:
+               subprocess.run(['lsof', '-nP', '-iTCP:' + str(port), '-sTCP:LISTEN'], check=False)
+           raise SystemExit(f'Ports still unavailable after 30 seconds: {busy}; report visible owners, never stop them')
        time.sleep(0.25)
    PYCLEAN
    ```
