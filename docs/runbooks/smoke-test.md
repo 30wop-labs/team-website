@@ -66,7 +66,7 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
    "$smoke_tools/node_modules/.bin/playwright" install chromium webkit
    ```
 
-4. Pass the release issue's exact Projects content as a value. Replace the placeholder before running; do not derive the expected value from the site under test. Run this full screenshot-free check once per browser. It checks every page, navigation/footer destination, mobile menu (pointer and keyboard), release content, console, CSP and network. The script exits non-zero on any failure; record each browser's exit code. No screenshot exception applies here. Static outbound links outside navigation/footer are not followed.
+4. Pass the release issue's exact Projects content as a value. Replace the placeholder before running; do not derive the expected value from the site under test. Run this full screenshot-free check once per browser. It checks every page, navigation/footer destination, mobile menu (pointer and keyboard), release content, console, CSP and network. The script exits non-zero on any failure; record each browser's exit code. No screenshot exception applies here. Static outbound links outside navigation/footer are not followed. The browser route fetches each redirect hop with automatic redirects disabled, validates its origin before sending the next request, and fulfills only the final response; redirect responses are never handed back to the browser. Redirect or fetch failures remain failing network assertions.
 
    For live testing, first use a fresh clean clone checked out at the deployed release commit; run extraction from that clone's root. For staging use the existing clean rehearsal checkout. Keep the script below in this document; do not paste it into a terminal. For standalone smoke testing set `staging_work="$smoke_tools"` so the extracted file stays outside the checkout.
 
@@ -100,12 +100,40 @@ After every preview, local staging rehearsal, production Pages deploy, and rollb
        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 } });
        const errors = [];
        await context.route('**/*', async route => {
-         if (new URL(route.request().url()).origin !== base.origin) {
-           errors.push(`Blocked other origin: ${route.request().url()}`);
+         try {
+           let url = new URL(route.request().url());
+           let method = route.request().method();
+           let postData = route.request().postDataBuffer();
+           for (let hop = 0; ; hop++) {
+             assert.equal(url.origin, base.origin, `Blocked other origin: ${url.href}`);
+             assert(hop <= 20, 'Too many redirects');
+             // Never let either the API client or browser follow an unchecked Location.
+             const response = await route.fetch({ url: url.href, method, postData, maxRedirects: 0 });
+             const status = response.status();
+             const location = response.headers()['location'];
+             if ([301, 302, 303, 307, 308].includes(status) && location !== undefined) {
+               const next = new URL(location, url);
+               await response.dispose();
+               assert.equal(next.origin, base.origin, `Blocked off-origin redirect: ${next.href}`);
+               if (route.request().isNavigationRequest()) errors.push(`Unexpected redirect: ${url.href}`);
+               if ((status === 303 && method !== 'HEAD') || ([301, 302].includes(status) && method === 'POST')) {
+                 method = 'GET';
+                 postData = null;
+               }
+               url = next;
+               continue;
+             }
+             try {
+               await route.fulfill({ response });
+             } finally {
+               await response.dispose();
+             }
+             break;
+           }
+         } catch (error) {
+           errors.push(`Blocked request: ${error.message}`);
            await route.abort();
-           return;
          }
-         await route.continue();
        });
        await context.exposeBinding('reportCSP', (_, message) => errors.push(message));
        await context.addInitScript(() => {
