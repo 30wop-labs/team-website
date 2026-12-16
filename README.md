@@ -31,6 +31,9 @@ python3 tests/check_pages.py
 Checks every top-level page for the shared layout, landmarks, skip link, CSP, relative paths and
 same-origin assets (standard library only), plus the Privacy Policy's claims.
 
+`tests/forced-colors.e2e.cjs` (Playwright, Chromium + WebKit) is the forced-colors regression test: at 360x900, on `/` and `/team-website/`,
+collapsed and expanded, the brand and every nav label must keep at least 4.5:1 contrast (menu icon 3:1) against the navbar.
+
 `tests/privacy.e2e.cjs` (Playwright, Chromium + WebKit) checks that no page sets cookies or storage, makes
 third-party requests, or shows a cookie banner, and that the Privacy links open `privacy.html`.
 
