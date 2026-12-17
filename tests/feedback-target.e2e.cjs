@@ -1,4 +1,4 @@
-// Feedback link on the Accessibility Statement: 24x24 target, no overlap/clipping, visible focus (WOP-161).
+// Feedback link (found by role and name, so it also checks the link is exposed to assistive technology) on the Accessibility Statement: 24x24 target, no overlap/clipping, visible focus (WOP-161).
 // Run: PLAYWRIGHT_BROWSERS_PATH=<dir> node tests/feedback-target.e2e.cjs (needs `playwright`; serves the repo itself).
 const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
@@ -12,6 +12,8 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(res);
 });
+
+const feedbackLink = (page) => page.getByRole('link', { name: 'https://github.com/30wop-labs/team-website/issues' });
 
 const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
@@ -28,8 +30,7 @@ const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
         // 200% zoom is equivalent to half the CSS-pixel viewport width.
         const p = await b.newPage({ viewport: { width: width / zoom, height: 900 } });
         await p.goto(url);
-        const m = await p.evaluate(() => {
-          const a = document.querySelector('[data-testid="feedback-link"]');
+        const m = await feedbackLink(p).evaluate((a) => {
           const r = a.getBoundingClientRect(), z = 1;
           const para = a.closest('p').getBoundingClientRect();
           const next = a.closest('p').nextElementSibling.getBoundingClientRect();
@@ -43,9 +44,10 @@ const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
     }
     const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
     await p.goto(url);
-    for (let i = 0; i < 30 && !(await p.evaluate(() => document.activeElement.dataset.testid === 'feedback-link')); i++) await p.keyboard.press(name === 'webkit' ? 'Alt+Tab' : 'Tab');
-    const f = await p.evaluate(() => {
-      const a = document.querySelector('[data-testid="feedback-link"]'), s = getComputedStyle(a);
+    const link = feedbackLink(p);
+    for (let i = 0; i < 30 && !(await link.evaluate((a) => a === document.activeElement)); i++) await p.keyboard.press(name === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const f = await link.evaluate((a) => {
+      const s = getComputedStyle(a);
       return { focused: document.activeElement === a, outline: s.outlineColor, width: parseFloat(s.outlineWidth), style: s.outlineStyle, shadow: s.boxShadow, bg: getComputedStyle(document.body).backgroundColor };
     });
     const ring = f.shadow.match(/rgb[a]?\([^)]*\)/);
