@@ -10,6 +10,8 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
 ## Before you start
 
+Run one environment preflight per release task and record the results in one table; do not open a duplicate probe issue for the same variables or tools. If another task holds the shared checkout, use a fresh clone or isolated worktree; do not stage or clean its files.
+
 - For a documentation PR rehearsal, use the assigned PR head and report rehearsal evidence only; production approval and release tester prerequisites below apply to real releases.
 - Board approval for this specific release is linked in the release issue. QA + Accessibility and Security have both passed the exact release commit; no later commits exist.
 - Record the rollback baseline using [rollback](rollback.md) before Mike merges. Any migration must have a tested undo or explicit board acceptance.
