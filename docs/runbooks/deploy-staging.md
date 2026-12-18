@@ -12,6 +12,7 @@ When the Product Owner assigns a release, before opening its release PR into `ma
 
 - For a documentation PR rehearsal, use the assigned PR head and report rehearsal evidence only; production approval and release tester prerequisites below apply to real releases.
 - Board approval for this specific release is linked in the release issue. QA + Accessibility and Security have both passed the exact release commit; no later commits exist.
+- Before merging the release PR, verify that its source tree is the exact full SHA approved by the board and passed by both QA and Security. If the head or tree differs, stop before merge/deploy; obtain fresh QA and Security passes on the new SHA and renewed board acceptance.
 - Record the rollback baseline using [rollback](rollback.md) before Mike merges. Any migration must have a tested undo or explicit board acceptance.
 - Have your configured GitHub access, Git, Python 3, Node.js with npm, and Chrome available. These tests use Chrome as their Chromium engine and Playwright WebKit.
 - Browser downloads are isolated in `$staging_work/browsers`; export `PLAYWRIGHT_BROWSERS_PATH` before installation and keep it set for every later browser command.
